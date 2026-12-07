@@ -1,0 +1,18 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary files produced while generating docs/screenshots
+docs/__*
+tmp/
+*.log

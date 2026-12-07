@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>五子棋变体实验室 · Gomoku Variant Lab</title>
+    <meta
+      name="description"
+      content="经典、重力、旋转三种五子棋规则共用一套搜索与验证框架的浏览器实验程序。"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo">五</div>
+          <div class="brand-text">
+            <h1>五子棋变体实验室</h1>
+            <p>Classic · Gravity · Spin —— 一套引擎，三种棋盘</p>
+          </div>
+        </div>
+        <div class="topbar-meta">
+          <span class="pill">数据结构与算法</span>
+          <span class="pill ghost">课程大作业</span>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside class="sidebar">
+          <section class="panel">
+            <h2>模式</h2>
+            <div class="mode-list" id="mode-list">
+              <button class="mode active" data-mode="classic" type="button">
+                <span class="mode-en">CLASSIC</span>
+                <span class="mode-name">经典五子棋</span>
+                <span class="mode-meta">15×15 / 7×7 · 无新规则</span>
+                <span class="mode-desc">落子即走，五连获胜</span>
+              </button>
+              <button class="mode" data-mode="gravity" type="button">
+                <span class="mode-en">GRAVITY</span>
+                <span class="mode-name">重力五子棋</span>
+                <span class="mode-meta">7×7 · 选列落子</span>
+                <span class="mode-desc">棋子落到底，堆叠成线</span>
+              </button>
+              <button class="mode" data-mode="spin" type="button">
+                <span class="mode-en">SPIN</span>
+                <span class="mode-name">旋转五子棋</span>
+                <span class="mode-meta">6×6 · 四象限旋转</span>
+                <span class="mode-desc">落子后旋转 3×3 象限</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>对局设置</h2>
+            <div class="field">
+              <span class="field-label">对手</span>
+              <div class="seg" id="opponent-seg">
+                <button data-value="ai" class="active" type="button">人机</button>
+                <button data-value="human" type="button">双人</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label">AI 难度</span>
+              <div class="seg" id="level-seg">
+                <button data-value="easy" type="button">入门</button>
+                <button data-value="normal" class="active" type="button">普通</button>
+                <button data-value="hard" type="button">困难</button>
+              </div>
+            </div>
+            <div class="field" id="size-row">
+              <span class="field-label">经典棋盘</span>
+              <div class="seg" id="size-seg">
+                <button data-value="15" class="active" type="button">15×15</button>
+                <button data-value="7" type="button">7×7</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel actions">
+            <button id="new-game" class="btn primary" type="button">新局</button>
+            <button id="undo" class="btn" type="button" disabled>悔棋</button>
+            <button id="spin-dir" class="btn hidden" type="button">↻ 顺时针</button>
+          </section>
+
+          <section class="panel status">
+            <div class="turn">
+              <span class="turn-dot black" id="turn-dot"></span>
+              <span id="turn-text">黑方落子</span>
+            </div>
+            <p class="hint" id="hint">点击交叉点落子</p>
+            <p class="ai-stats" id="ai-stats"></p>
+          </section>
+
+          <section class="panel rules">
+            <h2>规则</h2>
+            <p id="rules-text"></p>
+          </section>
+
+          <section class="panel log-panel">
+            <h2>着手记录</h2>
+            <div class="move-log" id="move-log"></div>
+          </section>
+        </aside>
+
+        <section class="stage">
+          <div class="stage-head">
+            <span class="badge" id="mode-badge">CLASSIC · 15×15</span>
+            <span class="foot-note" id="foot-note"></span>
+          </div>
+          <div class="board-wrap">
+            <canvas id="board"></canvas>
+          </div>
+          <div class="stage-foot">
+            <span>黑先 · 五连获胜</span>
+            <span>Esc 取消落子 · 1–4 旋转象限 · R 换向</span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

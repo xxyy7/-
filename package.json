@@ -1,0 +1,11 @@
+{
+  "name": "gomoku-variant-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Classic / Gravity / Spin Gomoku - a browser-based variant lab",
+  "scripts": {
+    "test": "node --test tests",
+    "serve": "python -m http.server 8000"
+  }
+}
