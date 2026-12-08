@@ -8,6 +8,10 @@
       name="description"
       content="经典、重力、旋转三种五子棋规则共用一套搜索与验证框架的浏览器实验程序。"
     />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f5be6a'/%3E%3Ctext x='32' y='46' font-size='38' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23171106'%3E%E4%BA%94%3C/text%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -31,22 +35,53 @@
           <section class="panel">
             <h2>模式</h2>
             <div class="mode-list" id="mode-list">
-              <button class="mode active" data-mode="classic" type="button">
+              <button class="mode active" data-mode="classic" type="button" aria-pressed="true">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <g fill="currentColor" opacity=".32">
+                      <circle cx="5" cy="5" r="1.1" />
+                      <circle cx="12" cy="5" r="1.1" />
+                      <circle cx="19" cy="5" r="1.1" />
+                      <circle cx="5" cy="12" r="1.1" />
+                      <circle cx="19" cy="12" r="1.1" />
+                      <circle cx="5" cy="19" r="1.1" />
+                      <circle cx="12" cy="19" r="1.1" />
+                      <circle cx="19" cy="19" r="1.1" />
+                    </g>
+                    <circle cx="12" cy="12" r="3.4" fill="currentColor" />
+                  </svg>
+                </span>
                 <span class="mode-en">CLASSIC</span>
                 <span class="mode-name">经典五子棋</span>
-                <span class="mode-meta">15×15 / 7×7 · 无新规则</span>
+                <span class="mode-meta">15×15 / 7×7<br />无新规则</span>
                 <span class="mode-desc">落子即走，五连获胜</span>
               </button>
-              <button class="mode" data-mode="gravity" type="button">
+              <button class="mode" data-mode="gravity" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <rect x="8" y="2.5" width="8" height="19" rx="4" stroke="currentColor" stroke-width="1.1" opacity=".32" />
+                    <circle cx="12" cy="8" r="1.7" fill="currentColor" opacity=".4" />
+                    <circle cx="12" cy="13" r="1.7" fill="currentColor" opacity=".7" />
+                    <circle cx="12" cy="18" r="1.7" fill="currentColor" />
+                  </svg>
+                </span>
                 <span class="mode-en">GRAVITY</span>
                 <span class="mode-name">重力五子棋</span>
-                <span class="mode-meta">7×7 · 选列落子</span>
+                <span class="mode-meta">7×7<br />选列落子</span>
                 <span class="mode-desc">棋子落到底，堆叠成线</span>
               </button>
-              <button class="mode" data-mode="spin" type="button">
+              <button class="mode" data-mode="spin" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.2" opacity=".55" />
+                    <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.2" opacity=".28" transform="rotate(18 17.25 6.75)" />
+                    <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.2" opacity=".28" />
+                    <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.2" opacity=".55" />
+                  </svg>
+                </span>
                 <span class="mode-en">SPIN</span>
                 <span class="mode-name">旋转五子棋</span>
-                <span class="mode-meta">6×6 · 四象限旋转</span>
+                <span class="mode-meta">6×6<br />四象限旋转</span>
                 <span class="mode-desc">落子后旋转 3×3 象限</span>
               </button>
             </div>
@@ -114,7 +149,11 @@
           </div>
           <div class="stage-foot">
             <span>黑先 · 五连获胜</span>
-            <span>Esc 取消落子 · 1–4 旋转象限 · R 换向</span>
+            <span>
+              <kbd>Esc</kbd> 取消落子
+              <kbd>1</kbd>–<kbd>4</kbd> 旋转象限
+              <kbd>R</kbd> 换向
+            </span>
           </div>
         </section>
       </main>

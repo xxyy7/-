@@ -191,8 +191,11 @@ export class App {
   }
 
   syncControls() {
+    document.body.dataset.mode = this.mode;
     for (const btn of this.els.modeList.querySelectorAll('button[data-mode]')) {
-      btn.classList.toggle('active', btn.dataset.mode === this.mode);
+      const active = btn.dataset.mode === this.mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
     }
     this.setActive(this.els.opponentSeg, this.opponent);
     this.setActive(this.els.levelSeg, this.level);
@@ -490,6 +493,7 @@ export class App {
 
   updateAll() {
     const state = this.state;
+    document.body.dataset.mode = this.mode;
     const mode = MODES[this.mode];
     this.els.rules.textContent = mode.rules;
     this.els.footNote.textContent = `${mode.label} · ${mode.board} · 黑先 · 五连获胜`;

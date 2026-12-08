@@ -182,29 +182,102 @@ export class BoardView {
     const ctx = this.ctx;
     const size = this.size;
     const classic = this.game.type === 'classic';
-    const grad = ctx.createLinearGradient(0, 0, size, size);
-    if (classic) {
-      grad.addColorStop(0, '#f1e0bd');
-      grad.addColorStop(0.55, '#e5cda0');
-      grad.addColorStop(1, '#d5b782');
-    } else {
-      grad.addColorStop(0, '#222b41');
-      grad.addColorStop(0.6, '#1a2235');
-      grad.addColorStop(1, '#131826');
-    }
+    const r = size * 0.024;
+
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-    ctx.shadowBlur = 26;
-    ctx.shadowOffsetY = 10;
-    roundRect(ctx, 1, 1, size - 2, size - 2, size * 0.022);
-    ctx.fillStyle = grad;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 12;
+    roundRect(ctx, 1, 1, size - 2, size - 2, r);
+    const base = ctx.createLinearGradient(0, 0, size, size);
+    if (classic) {
+      base.addColorStop(0, '#f5e7ca');
+      base.addColorStop(0.48, '#e9d2a7');
+      base.addColorStop(1, '#cfad74');
+    } else {
+      base.addColorStop(0, '#243049');
+      base.addColorStop(0.55, '#192338');
+      base.addColorStop(1, '#0d1220');
+    }
+    ctx.fillStyle = base;
     ctx.fill();
     ctx.restore();
 
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = classic ? 'rgba(96, 62, 20, 0.35)' : 'rgba(130, 152, 200, 0.28)';
-    roundRect(ctx, 1, 1, size - 2, size - 2, size * 0.022);
+    // Inner overlays are clipped to the rounded board.
+    ctx.save();
+    roundRect(ctx, 1, 1, size - 2, size - 2, r);
+    ctx.clip();
+
+    const sheen = ctx.createRadialGradient(
+      size * 0.24,
+      size * 0.04,
+      0,
+      size * 0.24,
+      size * 0.04,
+      size * 0.92,
+    );
+    if (classic) {
+      sheen.addColorStop(0, 'rgba(255, 250, 232, 0.5)');
+      sheen.addColorStop(0.45, 'rgba(255, 246, 222, 0.08)');
+      sheen.addColorStop(1, 'rgba(255, 246, 222, 0)');
+    } else {
+      sheen.addColorStop(0, 'rgba(126, 158, 232, 0.16)');
+      sheen.addColorStop(0.5, 'rgba(126, 158, 232, 0.03)');
+      sheen.addColorStop(1, 'rgba(126, 158, 232, 0)');
+    }
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, size, size);
+
+    // Faint wood grain keeps the classic board from looking like flat paper.
+    if (classic) {
+      ctx.save();
+      ctx.globalAlpha = 0.05;
+      ctx.strokeStyle = '#6e4618';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 11; i++) {
+        const y = ((i + 0.5) * size) / 11;
+        const wobble = Math.sin(i * 1.9) * size * 0.012;
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.05, y);
+        ctx.bezierCurveTo(
+          size * 0.33,
+          y + wobble,
+          size * 0.67,
+          y - wobble * 0.7,
+          size * 1.05,
+          y + wobble * 0.3,
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const vignette = ctx.createRadialGradient(
+      size / 2,
+      size / 2,
+      size * 0.3,
+      size / 2,
+      size / 2,
+      size * 0.74,
+    );
+    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vignette.addColorStop(1, classic ? 'rgba(92, 58, 16, 0.16)' : 'rgba(0, 0, 0, 0.34)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, size, size);
+    ctx.restore();
+
+    // Double frame: dark outer edge plus a light inner bevel.
+    ctx.save();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = classic ? 'rgba(104, 68, 24, 0.42)' : 'rgba(130, 152, 200, 0.26)';
+    roundRect(ctx, 1, 1, size - 2, size - 2, r);
     ctx.stroke();
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = classic ? 'rgba(255, 252, 240, 0.42)' : 'rgba(255, 255, 255, 0.06)';
+    roundRect(ctx, size * 0.012, size * 0.012, size * 0.976, size * 0.976, r * 0.72);
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawClassicGrid() {
@@ -213,8 +286,8 @@ export class BoardView {
     const n = g.rows;
     const end = this.origin + (n - 1) * this.cell;
     ctx.save();
-    ctx.strokeStyle = 'rgba(94, 64, 28, 0.62)';
-    ctx.lineWidth = Math.max(1, this.cell * 0.035);
+    ctx.strokeStyle = 'rgba(88, 58, 22, 0.56)';
+    ctx.lineWidth = Math.max(1, this.cell * 0.032);
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
       const p = this.origin + i * this.cell;
@@ -225,10 +298,14 @@ export class BoardView {
     }
     ctx.stroke();
 
-    // Border
-    ctx.strokeStyle = 'rgba(74, 48, 16, 0.75)';
-    ctx.lineWidth = Math.max(1.5, this.cell * 0.05);
+    // Border, lifted off the surface with a soft shadow.
+    ctx.save();
+    ctx.shadowColor = 'rgba(74, 48, 16, 0.3)';
+    ctx.shadowBlur = this.cell * 0.22;
+    ctx.strokeStyle = 'rgba(68, 42, 12, 0.86)';
+    ctx.lineWidth = Math.max(1.6, this.cell * 0.055);
     ctx.strokeRect(this.origin, this.origin, end - this.origin, end - this.origin);
+    ctx.restore();
 
     // Star points
     const stars =
@@ -237,11 +314,18 @@ export class BoardView {
         : n === 7
           ? [[3, 3]]
           : [];
-    ctx.fillStyle = 'rgba(74, 48, 16, 0.85)';
     for (const [r, c] of stars) {
+      const x = this.origin + c * this.cell;
+      const y = this.origin + r * this.cell;
+      ctx.fillStyle = 'rgba(68, 42, 14, 0.9)';
       ctx.beginPath();
-      ctx.arc(this.origin + c * this.cell, this.origin + r * this.cell, this.cell * 0.1, 0, TAU);
+      ctx.arc(x, y, this.cell * 0.095, 0, TAU);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 248, 226, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y - 0.5, this.cell * 0.115, 0, TAU);
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -252,6 +336,8 @@ export class BoardView {
     const n = g.rows;
     const m = this.margin;
     const cell = this.cell;
+    const gap = cell * 0.06;
+    const rr = cell * 0.16;
 
     // Quadrant tints for spin make the 3x3 split legible.
     if (g.type === 'spin') {
@@ -259,29 +345,41 @@ export class BoardView {
       for (let q = 0; q < 4; q++) {
         const qr = q >> 1;
         const qc = q & 1;
-        ctx.fillStyle = (qr + qc) % 2 === 0 ? 'rgba(120, 150, 230, 0.045)' : 'rgba(255, 255, 255, 0.018)';
+        ctx.fillStyle =
+          (qr + qc) % 2 === 0 ? 'rgba(126, 150, 232, 0.055)' : 'rgba(255, 255, 255, 0.016)';
         ctx.fillRect(m + qc * cell * 3, m + qr * cell * 3, cell * 3, cell * 3);
       }
       ctx.restore();
     }
 
+    // One gradient reused across cells; translating the context gives every
+    // well the same top-down depth.
+    const well = ctx.createLinearGradient(0, 0, 0, cell);
+    well.addColorStop(0, 'rgba(4, 7, 13, 0.55)');
+    well.addColorStop(1, 'rgba(42, 52, 78, 0.32)');
+
     ctx.save();
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < g.cols; c++) {
-        const x = m + c * cell;
-        const y = m + r * cell;
-        const gap = cell * 0.055;
-        roundRect(ctx, x + gap, y + gap, cell - gap * 2, cell - gap * 2, cell * 0.14);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.032)';
+        ctx.save();
+        ctx.translate(m + c * cell, m + r * cell);
+        roundRect(ctx, gap, gap, cell - gap * 2, cell - gap * 2, rr);
+        ctx.fillStyle = well;
         ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
       }
     }
     ctx.restore();
 
     if (g.type === 'spin') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(146, 168, 224, 0.4)';
-      ctx.lineWidth = Math.max(2, cell * 0.07);
+      ctx.strokeStyle = 'rgba(156, 178, 236, 0.36)';
+      ctx.lineWidth = Math.max(1.6, cell * 0.055);
+      ctx.shadowColor = 'rgba(120, 150, 230, 0.45)';
+      ctx.shadowBlur = cell * 0.35;
       ctx.beginPath();
       ctx.moveTo(m + cell * 3, m);
       ctx.lineTo(m + cell * 3, m + cell * 6);
@@ -352,11 +450,11 @@ export class BoardView {
     const a = this.centerOf(winLine[0]);
     const b = this.centerOf(winLine[winLine.length - 1]);
     ctx.save();
-    ctx.strokeStyle = 'rgba(255, 196, 92, 0.55)';
+    ctx.strokeStyle = 'rgba(255, 200, 100, 0.62)';
     ctx.lineWidth = this.radius * 1.15;
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(255, 180, 60, 0.9)';
-    ctx.shadowBlur = this.radius * 1.6;
+    ctx.shadowColor = 'rgba(255, 180, 60, 0.95)';
+    ctx.shadowBlur = this.radius * 1.8;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
@@ -368,7 +466,9 @@ export class BoardView {
     const ctx = this.ctx;
     ctx.save();
     ctx.strokeStyle = ACCENT;
-    ctx.lineWidth = Math.max(2, this.radius * 0.14);
+    ctx.lineWidth = Math.max(2, this.radius * 0.16);
+    ctx.shadowColor = 'rgba(255, 186, 70, 0.75)';
+    ctx.shadowBlur = this.radius * 0.9;
     for (const cell of winLine) {
       const { x, y } = this.centerOf(cell);
       ctx.beginPath();
@@ -464,14 +564,30 @@ export class BoardView {
 
     // Rotation arrow only for the quadrant under the cursor; the others keep a
     // tint and a small label so the choice stays readable without clutter.
+    // Labels sit in a translucent pill: cube centers can be covered by stones.
     for (const q of quads) {
       const center = this.quadCenter(q);
+      const fs = Math.max(10, this.cell * 0.26);
+      const label = `Q${q + 1}`;
       ctx.save();
-      ctx.font = `600 ${Math.max(10, this.cell * 0.26)}px ${MONO}`;
+      ctx.font = `600 ${fs}px ${MONO}`;
+      const tw = ctx.measureText(label).width;
+      const padX = fs * 0.62;
+      const padY = fs * 0.4;
+      const bw = tw + padX * 2;
+      const bh = fs + padY * 2;
+      const bx = center.x - bw / 2;
+      const by = center.y + this.cell * 0.95 - bh / 2;
+      roundRect(ctx, bx, by, bw, bh, bh / 2);
+      ctx.fillStyle = 'rgba(8, 12, 21, 0.66)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(244, 184, 96, 0.34)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
       ctx.fillStyle = ACCENT_SOFT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`Q${q + 1}`, center.x, center.y + this.cell * 0.95);
+      ctx.fillText(label, center.x, by + bh / 2 + 0.5);
       ctx.restore();
     }
     if (view.hoverQuad != null && quads.includes(view.hoverQuad)) {
@@ -511,8 +627,8 @@ export class BoardView {
     const g = this.game;
     const n = g.rows;
     ctx.save();
-    ctx.fillStyle = 'rgba(82, 56, 24, 0.72)';
-    ctx.font = `600 ${Math.max(9, this.cell * 0.42)}px ${SANS}`;
+    ctx.fillStyle = 'rgba(78, 52, 20, 0.7)';
+    ctx.font = `600 ${Math.max(9, this.cell * 0.4)}px ${SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const below = this.origin + (n - 1) * this.cell + this.cell * 0.78;
