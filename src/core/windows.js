@@ -52,6 +52,44 @@ export function buildWindows(rows, cols, k) {
   return windows;
 }
 
+/**
+ * Windows on a cylinder: rows are ordinary, columns wrap around.
+ * Used by the spherical board, whose meridians form a closed loop.
+ */
+export function buildCylinderWindows(rows, cols, k) {
+  const windows = [];
+  if (k > rows || k > cols) return windows;
+  const wrap = (c) => ((c % cols) + cols) % cols;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const w = [];
+      for (let i = 0; i < k; i++) w.push(r * cols + wrap(c + i));
+      windows.push(w);
+    }
+  }
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r + k <= rows; r++) {
+      const w = [];
+      for (let i = 0; i < k; i++) w.push((r + i) * cols + c);
+      windows.push(w);
+    }
+  }
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r + k <= rows; r++) {
+      const a = [];
+      const b = [];
+      for (let i = 0; i < k; i++) {
+        a.push((r + i) * cols + wrap(c + i));
+        b.push((r + i) * cols + wrap(c - i));
+      }
+      windows.push(a);
+      windows.push(b);
+    }
+  }
+  return windows;
+}
+
 /** Return the full contiguous line through idx for player, or null. */
 export function winAt(board, idx, player, rows, cols, k) {
   const r0 = Math.floor(idx / cols);
@@ -72,6 +110,29 @@ export function winAt(board, idx, player, rows, cols, k) {
     if (line.length >= k) return line;
   }
   return null;
+}
+
+/**
+ * Would `player` on top of idx complete a line? Unlike virtualWinAt this also
+ * accepts occupied cells, which is what stacking variants need.
+ */
+export function virtualWinAtCell(board, idx, player, rows, cols, k) {
+  const r0 = Math.floor(idx / cols);
+  const c0 = idx % cols;
+  for (const [dr, dc] of DIRECTIONS) {
+    let count = 1; // the stone being placed
+    for (const sign of [-1, 1]) {
+      let r = r0 + dr * sign;
+      let c = c0 + dc * sign;
+      while (r >= 0 && r < rows && c >= 0 && c < cols && board[r * cols + c] === player) {
+        count++;
+        r += dr * sign;
+        c += dc * sign;
+      }
+    }
+    if (count >= k) return true;
+  }
+  return false;
 }
 
 /**
