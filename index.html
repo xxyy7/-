@@ -6,7 +6,7 @@
     <title>五子棋变体实验室 · Gomoku Variant Lab</title>
     <meta
       name="description"
-      content="经典、重力、旋转三种五子棋规则共用一套搜索与验证框架的浏览器实验程序。"
+      content="经典、重力、旋转、堆叠、扩张、迷雾、动态、球面、六边与八边十种五子棋规则共用一套搜索与验证框架的浏览器实验程序。"
     />
     <link
       rel="icon"
@@ -21,7 +21,7 @@
           <div class="logo">五</div>
           <div class="brand-text">
             <h1>五子棋变体实验室</h1>
-            <p>Classic · Gravity · Spin —— 一套引擎，三种棋盘</p>
+            <p>Classic · Gravity · Spin · Stack · Grow · Fog · Morph · Sphere · Hex · Octagon</p>
           </div>
         </div>
         <div class="topbar-meta">
@@ -53,7 +53,7 @@
                 </span>
                 <span class="mode-en">CLASSIC</span>
                 <span class="mode-name">经典五子棋</span>
-                <span class="mode-meta">15×15 / 7×7<br />无新规则</span>
+                <span class="mode-meta">7–21 长宽可调<br />无新规则</span>
                 <span class="mode-desc">落子即走，五连获胜</span>
               </button>
               <button class="mode" data-mode="gravity" type="button" aria-pressed="false">
@@ -67,7 +67,7 @@
                 </span>
                 <span class="mode-en">GRAVITY</span>
                 <span class="mode-name">重力五子棋</span>
-                <span class="mode-meta">7×7<br />选列落子</span>
+                <span class="mode-meta">6–14 长宽可调<br />选列落子</span>
                 <span class="mode-desc">棋子落到底，堆叠成线</span>
               </button>
               <button class="mode" data-mode="spin" type="button" aria-pressed="false">
@@ -81,10 +81,115 @@
                 </span>
                 <span class="mode-en">SPIN</span>
                 <span class="mode-name">旋转五子棋</span>
-                <span class="mode-meta">6×6<br />四象限旋转</span>
+                <span class="mode-meta">6–10 可调<br />旋转间隔 1–4 子</span>
                 <span class="mode-desc">落子后旋转 3×3 象限</span>
               </button>
+              <button class="mode" data-mode="stack" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <ellipse cx="12" cy="19.5" rx="8" ry="2.4" stroke="currentColor" stroke-width="1.1" opacity=".3" />
+                    <circle cx="12" cy="16.5" r="3.2" fill="currentColor" opacity=".28" />
+                    <circle cx="12" cy="12.5" r="3.2" fill="currentColor" opacity=".58" />
+                    <circle cx="12" cy="8.5" r="3.2" fill="currentColor" />
+                  </svg>
+                </span>
+                <span class="mode-en">STACK</span>
+                <span class="mode-name">堆叠五子棋</span>
+                <span class="mode-meta">7–13 长宽可调<br />2–4 层堆叠</span>
+                <span class="mode-desc">顶色决定连线</span>
+              </button>
+              <button class="mode" data-mode="grow" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <rect x="8.5" y="8.5" width="7" height="7" rx="1.4" fill="currentColor" />
+                    <rect x="5" y="5" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.2" opacity=".55" />
+                    <rect x="2" y="2" width="20" height="20" rx="3" stroke="currentColor" stroke-width="1.1" opacity=".3" stroke-dasharray="2.4 2.4" />
+                  </svg>
+                </span>
+                <span class="mode-en">GROW</span>
+                <span class="mode-name">扩张五子棋</span>
+                <span class="mode-meta">5–11 起 · 上限 19<br />动态扩张</span>
+                <span class="mode-desc">按 3–12 子间隔扩张一圈</span>
+              </button>
+              <button class="mode" data-mode="fog" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="9.5" r="3.6" fill="currentColor" />
+                    <path d="M4 16.2c2.6 0 2.6-1.5 5.2-1.5s2.6 1.5 5.2 1.5 2.6-1.5 5.6-1.5" stroke="currentColor" stroke-width="1.2" opacity=".45" stroke-linecap="round" />
+                    <path d="M5.4 19.6c2.2 0 2.2-1.3 4.4-1.3s2.2 1.3 4.4 1.3 2.2-1.3 4.6-1.3" stroke="currentColor" stroke-width="1.2" opacity=".25" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="mode-en">FOG</span>
+                <span class="mode-name">迷雾五子棋</span>
+                <span class="mode-meta">9–19 长宽可调<br />迷雾视野</span>
+                <span class="mode-desc">只看见落点附近的敌子</span>
+              </button>
+              <button class="mode" data-mode="dynamic" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="3" width="18" height="18" rx="2.4" stroke="currentColor" stroke-width="1.2" opacity=".4" />
+                    <path d="M3 12h18M12 3v18" stroke="currentColor" stroke-width="1.1" opacity=".3" />
+                    <path d="M8.2 7.4a6.2 6.2 0 0 1 8 .4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    <path d="M16.8 7.8l-.2-2.8M16.8 7.8l-2.7.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    <circle cx="12" cy="12" r="2" fill="currentColor" />
+                  </svg>
+                </span>
+                <span class="mode-en">MORPH</span>
+                <span class="mode-name">动态五子棋</span>
+                <span class="mode-meta">7–15 可调<br />周期变形</span>
+                <span class="mode-desc">每 2–10 步旋转 / 平移 / 翻转</span>
+              </button>
+              <button class="mode" data-mode="sphere" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.2" opacity=".7" />
+                    <ellipse cx="12" cy="12" rx="4.2" ry="9" stroke="currentColor" stroke-width="1" opacity=".4" />
+                    <path d="M3.3 8.8h17.4M3.3 15.2h17.4" stroke="currentColor" stroke-width="1" opacity=".35" />
+                    <circle cx="15.4" cy="8.2" r="1.7" fill="currentColor" />
+                  </svg>
+                </span>
+                <span class="mode-en">SPHERE</span>
+                <span class="mode-name">球面五子棋</span>
+                <span class="mode-meta">经纬可调<br />南北极点</span>
+                <span class="mode-desc">拖动球面，经度首尾相接</span>
+              </button>
+              <button class="mode" data-mode="hex" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2.8l7.6 4.4v9.6L12 21.2l-7.6-4.4V7.2L12 2.8z" stroke="currentColor" stroke-width="1.2" opacity=".65" />
+                    <circle cx="12" cy="7.4" r="1.35" fill="currentColor" />
+                    <circle cx="8" cy="14" r="1.35" fill="currentColor" opacity=".65" />
+                    <circle cx="16" cy="14" r="1.35" fill="currentColor" opacity=".65" />
+                    <path d="M12 8.7v4.4M9.2 13.2l5.6-3.2" stroke="currentColor" stroke-width="1" opacity=".35" />
+                  </svg>
+                </span>
+                <span class="mode-en">HEX</span>
+                <span class="mode-name">六边棋盘</span>
+                <span class="mode-meta">N=3–7<br />六向连线</span>
+                <span class="mode-desc">正六边形格点，六个方向</span>
+              </button>
+              <button class="mode" data-mode="octagon" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M8 3.2h8l4.8 4.8v8L16 20.8H8L3.2 16V8L8 3.2z" stroke="currentColor" stroke-width="1.2" opacity=".65" />
+                    <path d="M8 8h8v8H8z" stroke="currentColor" stroke-width="1" opacity=".25" />
+                    <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+                    <circle cx="5.4" cy="5.4" r="0.9" fill="currentColor" opacity=".28" />
+                    <circle cx="18.6" cy="18.6" r="0.9" fill="currentColor" opacity=".28" />
+                  </svg>
+                </span>
+                <span class="mode-en">OCTAGON</span>
+                <span class="mode-name">八边棋盘</span>
+                <span class="mode-meta">9–15 长宽可调<br />切角棋盘</span>
+                <span class="mode-desc">切去四角，四向连子</span>
+              </button>
             </div>
+          </section>
+
+          <section class="panel params-panel">
+            <h2>棋盘参数</h2>
+            <p class="param-note">拖动滑杆即可调整棋盘尺寸与规则，松手后立即开新局。</p>
+            <div class="param-fields" id="param-fields"></div>
           </section>
 
           <section class="panel">
@@ -102,13 +207,6 @@
                 <button data-value="easy" type="button">入门</button>
                 <button data-value="normal" class="active" type="button">普通</button>
                 <button data-value="hard" type="button">困难</button>
-              </div>
-            </div>
-            <div class="field" id="size-row">
-              <span class="field-label">经典棋盘</span>
-              <div class="seg" id="size-seg">
-                <button data-value="15" class="active" type="button">15×15</button>
-                <button data-value="7" type="button">7×7</button>
               </div>
             </div>
           </section>
@@ -148,8 +246,8 @@
             <canvas id="board"></canvas>
           </div>
           <div class="stage-foot">
-            <span>黑先 · 五连获胜</span>
-            <span>
+            <span id="foot-rule">黑先 · 五连获胜</span>
+            <span id="key-help">
               <kbd>Esc</kbd> 取消落子
               <kbd>1</kbd>–<kbd>4</kbd> 旋转象限
               <kbd>R</kbd> 换向

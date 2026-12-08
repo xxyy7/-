@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Classic / Gravity / Spin Gomoku - a browser-based variant lab",
   "scripts": {
-    "test": "node --test tests",
+    "test": "node --test",
     "serve": "python -m http.server 8000"
   }
 }

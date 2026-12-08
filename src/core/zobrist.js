@@ -46,3 +46,52 @@ export function hashFromBoard(board, z, side = 1) {
 export function hashKey(h1, h2) {
   return h1 * 2097152 + (h2 >>> 11);
 }
+
+/** Hash of the stones only (no side-to-move constant). Side follows parity. */
+export function hashBoard(board, z) {
+  let h1 = 0;
+  let h2 = 0;
+  for (let i = 0; i < board.length; i++) {
+    const v = board[i];
+    if (v !== 0) {
+      h1 ^= z.z1[i * 3 + v];
+      h2 ^= z.z2[i * 3 + v];
+    }
+  }
+  return [h1 >>> 0, h2 >>> 0];
+}
+
+/**
+ * Stack tables index a whole cell state: (cell, height, top colour).
+ * Buried colours never affect play, so they are deliberately excluded.
+ */
+export function makeZobristStack(cellCount, maxStack, seed = 0x9e3779b9) {
+  const rng = mulberry32(seed);
+  const n = cellCount * (maxStack + 1) * 3;
+  const z1 = new Uint32Array(n);
+  const z2 = new Uint32Array(n);
+  for (let i = 0; i < n; i++) {
+    z1[i] = rng();
+    z2[i] = rng();
+  }
+  return { z1, z2, maxStack };
+}
+
+export function stackIndex(cell, height, color, maxStack) {
+  return (cell * (maxStack + 1) + height) * 3 + color;
+}
+
+/** Recompute a stack hash from heights and top colours. */
+export function hashFromStacks(stacks, heights, z) {
+  let h1 = 0;
+  let h2 = 0;
+  for (let cell = 0; cell < heights.length; cell++) {
+    const h = heights[cell];
+    if (h === 0) continue;
+    const top = stacks[cell * z.maxStack + h - 1];
+    const idx = stackIndex(cell, h, top, z.maxStack);
+    h1 ^= z.z1[idx];
+    h2 ^= z.z2[idx];
+  }
+  return [h1 >>> 0, h2 >>> 0];
+}

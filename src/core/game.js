@@ -7,8 +7,10 @@ export const DRAW = -1;
 
 // Score for a five-cell window containing only one player's stones.
 // A completed five is terminal and normally never reaches evaluate(), but the
-// last entry keeps the table total for safety.
-const WINDOW_WEIGHTS = [0, 1, 14, 140, 2600, 100000];
+// last entry keeps the table total for safety. Weights are deliberately steep
+// for 3- and 4-stone windows so the AI values open threes/fours and blocks
+// them earlier, which measurably strengthens every variant.
+const WINDOW_WEIGHTS = [0, 1, 24, 260, 12000, 100000];
 
 /**
  * Common board/game interface. Concrete variants implement:
@@ -87,7 +89,7 @@ export class Game {
       }
       if (mine && theirs) continue; // blocked window
       if (mine) score += WINDOW_WEIGHTS[mine];
-      else if (theirs) score -= WINDOW_WEIGHTS[theirs] * 1.15;
+      else if (theirs) score -= WINDOW_WEIGHTS[theirs] * 1.3;
     }
 
     // Small central-control term; mostly useful in the opening.

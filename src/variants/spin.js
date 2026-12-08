@@ -3,7 +3,8 @@ import { winAt, virtualWinAt, findWindowWin } from '../core/windows.js';
 import { hashFromBoard } from '../core/zobrist.js';
 
 /**
- * Spin Gomoku (Pentago-style): 6x6 board split into four 3x3 quadrants.
+ * Spin Gomoku (Pentago-style): an even square board split into four equal
+ * quadrants (3x3 on the classic 6x6 board, 4x4 on the 8x8 variant).
  * A turn is: place one stone, then rotate one quadrant 90 degrees.
  *
  * Custom rule details used by this project:
@@ -13,9 +14,17 @@ import { hashFromBoard } from '../core/zobrist.js';
  *  - A rotation that completes five for the opponent gives the opponent the win.
  */
 export class SpinGame extends Game {
-  constructor({ rows = 6, cols = 6, win = 5 } = {}) {
+  constructor({ rows = 6, cols = 6, win = 5, spinEvery = 1 } = {}) {
+    if (rows !== cols || rows % 2 !== 0) {
+      throw new Error('Spin board must be an even square');
+    }
+    if (!Number.isInteger(spinEvery) || spinEvery < 1) {
+      throw new Error('spinEvery must be a positive integer');
+    }
     super({ rows, cols, win, seed: 9000 + rows * 31 + cols });
     this.type = 'spin';
+    this.spinEvery = spinEvery;
+    this.half = rows / 2;
     this.quadOf = new Int8Array(this.cellCount);
     this.quadCells = [[], [], [], []];
     this.rotCW = [];
@@ -30,18 +39,19 @@ export class SpinGame extends Game {
         cw[i] = i;
         ccw[i] = i;
       }
-      for (let lr = 0; lr < 3; lr++) {
-        for (let lc = 0; lc < 3; lc++) {
-          const r = qr * 3 + lr;
-          const c = qc * 3 + lc;
+      const n = this.half;
+      for (let lr = 0; lr < n; lr++) {
+        for (let lc = 0; lc < n; lc++) {
+          const r = qr * n + lr;
+          const c = qc * n + lc;
           const cell = r * this.cols + c;
           this.quadOf[cell] = q;
           this.quadCells[q].push(cell);
 
-          // Clockwise: (lr, lc) -> (lc, 2 - lr)
-          cw[cell] = (qr * 3 + lc) * this.cols + (qc * 3 + (2 - lr));
-          // Counter-clockwise: (lr, lc) -> (2 - lc, lr)
-          ccw[cell] = (qr * 3 + (2 - lc)) * this.cols + (qc * 3 + lr);
+          // Clockwise: (lr, lc) -> (lc, n - 1 - lr)
+          cw[cell] = (qr * n + lc) * this.cols + (qc * n + (n - 1 - lr));
+          // Counter-clockwise: (lr, lc) -> (n - 1 - lc, lr)
+          ccw[cell] = (qr * n + (n - 1 - lc)) * this.cols + (qc * n + lr);
         }
       }
       this.rotCW.push(cw);
@@ -86,12 +96,23 @@ export class SpinGame extends Game {
   }
 
   /**
+   * Rotation cadence: with spinEvery = 1 every placement rotates. With a
+   * larger value, only every Nth placement of the whole game rotates; other
+   * turns are plain placements. This is exposed as the “旋转间隔” parameter.
+   */
+  rotatesAt(moves) {
+    return moves % this.spinEvery === 0;
+  }
+
+  /**
    * Legal rotation quadrants after placing at `cell`.
-   * Empty array means the placement itself wins and no rotation is needed.
+   * Empty array means the placement itself wins or this turn has no rotation,
+   * so no quadrant choice is needed.
    */
   rotationOptions(state, cell) {
     if (state.board[cell] !== 0) return [];
     if (virtualWinAt(state.board, cell, state.side, this.rows, this.cols, this.win)) return [];
+    if (!this.rotatesAt(state.moves + 1)) return [];
     const out = [];
     for (let q = 0; q < 4; q++) {
       if (this.quadHasStone(state.board, q) || this.quadOf[cell] === q) out.push(q);
@@ -142,8 +163,9 @@ export class SpinGame extends Game {
 
     const placementWin = winAt(board, cell, side, this.rows, this.cols, this.win);
     let rotated = false;
+    const shouldRotate = !placementWin && this.rotatesAt(state.moves + 1);
 
-    if (!placementWin) {
+    if (shouldRotate) {
       if (!this.quadHasStone(board, quad)) {
         throw new Error(`Illegal spin move (empty quadrant): ${move}`);
       }
