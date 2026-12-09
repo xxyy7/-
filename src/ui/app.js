@@ -8,7 +8,11 @@ import { DynamicGame } from '../variants/dynamic.js';
 import { SphereGame } from '../variants/sphere.js';
 import { HexGame } from '../variants/hex.js';
 import { OctagonGame } from '../variants/octagon.js';
+import { TripleGame, SHI_MOVE } from '../variants/triple.js';
+import { MovableGame } from '../variants/movable.js';
+import { CustomGame } from '../variants/custom.js';
 import { Searcher } from '../core/search.js';
+import { TripleSearcher } from '../core/search3.js';
 import { BLACK, WHITE, DRAW } from '../core/game.js';
 import { BoardView } from './board-view.js';
 import { SCENES } from './scenes.js';
@@ -118,6 +122,33 @@ const MODES = {
     rules: '',
     hint: '四角已切去，只能落在八边形区域内',
   },
+  triad: {
+    label: '三足鼎立',
+    en: 'TRIAD',
+    board: '半径 4–6',
+    tag: '三人对局',
+    blurb: '三人轮流落子，单活四必被合围',
+    rules: '',
+    hint: '黑先，第一手必须落在天元旁边的一圈；单活四会被另外两方合围',
+  },
+  movable: {
+    label: '可移动五子棋',
+    en: 'MOVABLE',
+    board: '9–19 × 9–19',
+    tag: '变体玩法',
+    blurb: '落子或移动己子，连五获胜',
+    rules: '',
+    hint: '点击空点落子，或点自己的棋子再点 1–2 格内的空点移动',
+  },
+  custom: {
+    label: '自定义棋盘',
+    en: 'CUSTOM',
+    board: '9–15 × 9–15',
+    tag: '棋盘形状',
+    blurb: '先在平面上点出形状，再开始对局',
+    rules: '',
+    hint: '点击或拖动格点绘制棋盘，满意后点「开始对局」',
+  },
 };
 
 function range(min, max, step = 1) {
@@ -184,6 +215,17 @@ const PARAM_SPECS = {
     { key: 'cut', label: '切角', options: [1, 2, 3, 4], fmt: (v) => `${v} 格` },
     { key: 'win', label: '连子', options: [4, 5, 6], fmt: (v) => `${v} 子` },
   ],
+  triad: [{ key: 'radius', label: '半径', options: range(4, 6), fmt: (v) => `N=${v}` }],
+  movable: [
+    { key: 'rows', label: '行数', options: range(9, 19, 2), fmt: (v) => `${v} 行` },
+    { key: 'cols', label: '列数', options: range(9, 19, 2), fmt: (v) => `${v} 列` },
+    { key: 'stock', label: '库存', options: [16, 18, 20, 22, 24], fmt: (v) => `每人 ${v} 子` },
+  ],
+  custom: [
+    { key: 'rows', label: '行数', options: range(9, 15, 2), fmt: (v) => `${v} 行` },
+    { key: 'cols', label: '列数', options: range(9, 15, 2), fmt: (v) => `${v} 列` },
+    { key: 'win', label: '连子', options: [4, 5], fmt: (v) => `${v} 子` },
+  ],
 };
 
 function defaultParams() {
@@ -198,6 +240,9 @@ function defaultParams() {
     sphere: { rows: 7, cols: 14, win: 5 },
     hex: { radius: 4, win: 5 },
     octagon: { rows: 11, cols: 11, cut: 2, win: 5 },
+    triad: { radius: 5 },
+    movable: { rows: 15, cols: 15, stock: 20 },
+    custom: { rows: 11, cols: 11, win: 5 },
   };
 }
 
@@ -276,10 +321,43 @@ function rulesFor(mode, p) {
       `横、竖、斜任意方向连续 ${p.win} 子获胜；切角处不可落子。`
     );
   }
+  if (mode === 'triad') {
+    const count = 3 * p.radius * (p.radius + 1) + 1;
+    return (
+      `半径 ${p.radius} 的六边形棋盘（${count} 个格点），黑、白、红三方按黑→白→红循环落子，` +
+      '黑方第一手不能下在天元，必须落在天元周围的一圈。任意方向连成 5 子获胜。' +
+      '关键制衡：当一方形成「活四」（四子相连、两端皆空）时，另外两方暂停常规回合，' +
+      '各落一子封住两个完成点，称为合围；被合围者获得 1 点「势」。' +
+      '冲四（一端已被堵）不触发合围。防守方封堵时若顺带连成五子，立即反杀获胜。' +
+      '「势」上限 1 点，可在自己回合开始时消耗：先落一枚额外棋子（该子不能直接连五），' +
+      '再落常规一子。单活四必被合围，因此需要双活四或活四加冲四才能取胜。'
+    );
+  }
+  if (mode === 'movable') {
+    return (
+      `${p.rows}×${p.cols} 棋盘，黑先，双方各 ${p.stock} 枚库存棋子。每回合二选一：` +
+      '从库存落一枚新子到空点，或移动自己的一枚棋子。移动只能沿横、竖、斜线走 1–2 格，' +
+      '路径必须没有棋子阻挡，不能跳子、不能吃子。任一行动后连成 5 子即获胜；' +
+      '黑方第一手不能下在天元。防循环：刚移动过的棋子下回合不能再动；' +
+      '同一局面（棋盘加轮次）第三次出现判和；连续 30 回合（60 手）没有落新子判和。' +
+      '库存用完后只能移动。'
+    );
+  }
+  if (mode === 'custom') {
+    return (
+      `${p.rows}×${p.cols} 的格点平面上，先点击或拖动点出可落子的棋盘形状，再开始对局。` +
+      `只有被点出的格点可以落子，横、竖、斜连续 ${p.win} 子获胜；` +
+      '跨越空缺格点的「五连」不算数，空缺处相当于棋盘上的洞。'
+    );
+  }
   return MODES[mode]?.rules || '';
 }
 
 const LEVEL_LABEL = { easy: '入门', normal: '普通', hard: '困难' };
+
+function turnDotClass(side) {
+  return side === BLACK ? 'black' : side === WHITE ? 'white' : 'red';
+}
 
 /**
  * Search budgets per difficulty. Raised across the board in this revision:
@@ -299,6 +377,9 @@ function searchConfig(mode, level) {
       sphere: { maxDepth: 2, timeMs: 250, margin: 4e5 },
       hex: { maxDepth: 2, timeMs: 250, margin: 4e5 },
       octagon: { maxDepth: 2, timeMs: 250, margin: 4e5 },
+      triad: { maxDepth: 2, timeMs: 350, margin: 0 },
+      movable: { maxDepth: 2, timeMs: 300, margin: 4e5 },
+      custom: { maxDepth: 2, timeMs: 250, margin: 4e5 },
     },
     normal: {
       classic: { maxDepth: 5, timeMs: 1200, margin: 0 },
@@ -311,6 +392,9 @@ function searchConfig(mode, level) {
       sphere: { maxDepth: 4, timeMs: 1100, margin: 0 },
       hex: { maxDepth: 4, timeMs: 1100, margin: 0 },
       octagon: { maxDepth: 5, timeMs: 1100, margin: 0 },
+      triad: { maxDepth: 3, timeMs: 1000, margin: 0 },
+      movable: { maxDepth: 4, timeMs: 1000, margin: 0 },
+      custom: { maxDepth: 5, timeMs: 1200, margin: 0 },
     },
     hard: {
       classic: { maxDepth: 6, timeMs: 4500, margin: 0 },
@@ -323,12 +407,35 @@ function searchConfig(mode, level) {
       sphere: { maxDepth: 5, timeMs: 3000, margin: 0 },
       hex: { maxDepth: 6, timeMs: 3000, margin: 0 },
       octagon: { maxDepth: 6, timeMs: 3500, margin: 0 },
+      triad: { maxDepth: 4, timeMs: 1800, margin: 0 },
+      movable: { maxDepth: 5, timeMs: 2400, margin: 0 },
+      custom: { maxDepth: 6, timeMs: 4500, margin: 0 },
     },
   };
   return table[level][mode];
 }
 
-function createGame(mode, p) {
+/** Painted shapes offered by the custom-board editor. */
+function customShape(rows, cols, kind = 'diamond') {
+  const cells = [];
+  const cr = (rows - 1) / 2;
+  const cc = (cols - 1) / 2;
+  const rad = Math.max(2, Math.min(cr, cc) - 1);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = r * cols + c;
+      if (kind === 'all') cells.push(cell);
+      else if (kind === 'square') {
+        if (r >= 1 && r < rows - 1 && c >= 1 && c < cols - 1) cells.push(cell);
+      } else if (Math.abs(r - cr) + Math.abs(c - cc) <= rad) {
+        cells.push(cell);
+      }
+    }
+  }
+  return cells;
+}
+
+function createGame(mode, p, cells = null) {
   if (mode === 'gravity') {
     return new GravityGame({ rows: p.rows, cols: p.cols, win: p.win });
   }
@@ -383,6 +490,13 @@ function createGame(mode, p) {
       win: p.win,
     });
   }
+  if (mode === 'triad') return new TripleGame({ radius: p.radius, win: 5 });
+  if (mode === 'movable') {
+    return new MovableGame({ rows: p.rows, cols: p.cols, win: 5, stock: p.stock });
+  }
+  if (mode === 'custom') {
+    return new CustomGame({ rows: p.rows, cols: p.cols, win: p.win, cells: cells || [] });
+  }
   return new ClassicGame({ rows: p.rows, cols: p.cols, win: p.win });
 }
 
@@ -409,6 +523,13 @@ export class App {
     this.dragState = null;
     this.justDragged = false;
 
+    // Movable: the selected origin stone; Custom: the painted mask + editor.
+    this.selectedCell = null;
+    this.customCells = null;
+    this.customEditing = false;
+    this.customDimsKey = '';
+    this.customPaint = null;
+
     this.els = {
       modeList: document.getElementById('mode-list'),
       opponentSeg: document.getElementById('opponent-seg'),
@@ -418,6 +539,12 @@ export class App {
       undo: document.getElementById('undo'),
       keyHelp: document.getElementById('key-help'),
       spinDir: document.getElementById('spin-dir'),
+      useShi: document.getElementById('use-shi'),
+      editBoard: document.getElementById('edit-board'),
+      shiRow: document.getElementById('shi-row'),
+      shiBlack: document.getElementById('shi-black'),
+      shiWhite: document.getElementById('shi-white'),
+      shiRed: document.getElementById('shi-red'),
       turnDot: document.getElementById('turn-dot'),
       turnText: document.getElementById('turn-text'),
       hint: document.getElementById('hint'),
@@ -427,6 +554,9 @@ export class App {
       footNote: document.getElementById('foot-note'),
       footRule: document.getElementById('foot-rule'),
       modeBadge: document.getElementById('mode-badge'),
+      editor: document.getElementById('board-editor'),
+      editorCount: document.getElementById('editor-count'),
+      editorStart: document.getElementById('editor-start'),
     };
 
     this.bindEvents();
@@ -478,6 +608,25 @@ export class App {
     this.els.newGame.addEventListener('click', () => this.newGame());
     this.els.undo.addEventListener('click', () => this.undo());
     this.els.spinDir.addEventListener('click', () => this.toggleSpinDir());
+    this.els.useShi.addEventListener('click', () => this.useShi());
+    this.els.editBoard.addEventListener('click', () => this.editCustom());
+
+    const editor = this.els.editor;
+    document.getElementById('editor-diamond').addEventListener('click', () => {
+      this.setCustomShape('diamond');
+    });
+    document.getElementById('editor-square').addEventListener('click', () => {
+      this.setCustomShape('square');
+    });
+    document.getElementById('editor-all').addEventListener('click', () => {
+      this.setCustomShape('all');
+    });
+    document.getElementById('editor-clear').addEventListener('click', () => {
+      this.setCustomShape('clear');
+    });
+    this.els.editorStart.addEventListener('click', () => this.startCustomGame());
+    // Keep clicks on the floating editor panel from painting the board below.
+    editor.addEventListener('mousedown', (ev) => ev.stopPropagation());
 
     const canvas = this.view.canvas;
     canvas.addEventListener('click', (ev) => this.onCanvasClick(ev));
@@ -517,6 +666,9 @@ export class App {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode));
     }
     this.els.spinDir.classList.toggle('hidden', mode !== 'spin');
+    this.selectedCell = null;
+    // Entering the custom board always opens the shape editor first.
+    if (mode === 'custom') this.customEditing = true;
     this.renderParams();
     this.newGame();
   }
@@ -584,6 +736,17 @@ export class App {
       this.params.classic.rows = scene.size;
       this.params.classic.cols = scene.size;
     }
+    if (scene.mode === 'custom') {
+      const p = this.params.custom;
+      this.customCells = new Uint8Array(p.rows * p.cols);
+      if (scene.cells) {
+        for (const cell of scene.cells) {
+          if (cell >= 0 && cell < this.customCells.length) this.customCells[cell] = 1;
+        }
+      }
+      this.customEditing = !!scene.editing;
+      this.customDimsKey = `${p.rows}x${p.cols}`;
+    }
     this.opponent = 'human';
     this.level = 'normal';
     this.spinDir = 1;
@@ -596,10 +759,10 @@ export class App {
     for (const raw of scene.moves) {
       let move;
       if (Array.isArray(raw)) {
-        move =
-          this.mode === 'hex'
-            ? this.game.indexOf(raw[0], raw[1])
-            : this.game.encode(raw[0], raw[1], raw[2]);
+        if (this.mode === 'hex') move = this.game.indexOf(raw[0], raw[1]);
+        else if (this.mode === 'movable') move = this.game.encodeMove(raw[0], raw[1]);
+        else if (this.mode === 'custom') move = raw[0];
+        else move = this.game.encode(raw[0], raw[1], raw[2]);
       } else {
         move = raw;
       }
@@ -615,6 +778,7 @@ export class App {
     }
     this.stack.push(...entries);
     this.pendingCell = scene.pending ?? null;
+    this.selectedCell = scene.select ?? null;
     this.hover =
       scene.hoverCell != null
         ? { kind: 'cell', cell: scene.hoverCell }
@@ -627,8 +791,20 @@ export class App {
 
   newGame() {
     this.gen++;
-    this.game = createGame(this.mode, this.params[this.mode]);
-    this.searcher = new Searcher(this.game);
+    const p = this.params[this.mode];
+    if (this.mode === 'custom') this.prepareCustomDraft();
+    this.customPaint = null;
+    this.selectedCell = null;
+    this.game = createGame(this.mode, p, this.mode === 'custom' ? this.activeList() : null);
+    this.searcher = this.mode === 'triad' ? new TripleSearcher(this.game) : new Searcher(this.game);
+    this.resetPlayState();
+    this.updateAll();
+    this.requestDraw();
+    if (this.mode === 'custom' && this.customEditing) return;
+    this.maybeAI();
+  }
+
+  resetPlayState() {
     const initial = this.game.initial();
     this.stack = [{ state: initial, move: null, label: '', mover: 0, ai: false }];
     this.view.setGame(this.game);
@@ -641,9 +817,85 @@ export class App {
     this.els.aiStats.textContent = '';
     this.els.log.textContent = '';
     this.els.modeBadge.textContent = `${MODES[this.mode].en} · ${this.boardDims()}`;
+  }
+
+  /** Ensure the custom mask exists and matches the current lattice size. */
+  prepareCustomDraft() {
+    const p = this.params.custom;
+    const size = p.rows * p.cols;
+    const key = `${p.rows}x${p.cols}`;
+    if (!this.customCells || this.customCells.length !== size || this.customDimsKey !== key) {
+      const mask = new Uint8Array(size);
+      for (const cell of customShape(p.rows, p.cols, 'diamond')) mask[cell] = 1;
+      this.customCells = mask;
+      const resized = this.customDimsKey !== '';
+      this.customDimsKey = key;
+      if (resized) this.customEditing = true;
+    }
+  }
+
+  activeList() {
+    const p = this.params.custom;
+    const out = [];
+    if (!this.customCells) return out;
+    for (let cell = 0; cell < p.rows * p.cols; cell++) {
+      if (this.customCells[cell]) out.push(cell);
+    }
+    return out;
+  }
+
+  rebuildCustom() {
+    this.gen++;
+    this.game = createGame('custom', this.params.custom, this.activeList());
+    this.searcher = new Searcher(this.game);
+    this.resetPlayState();
+    this.updateAll();
+    this.requestDraw();
+  }
+
+  setCustomShape(kind) {
+    if (this.mode !== 'custom' || !this.customEditing) return;
+    const p = this.params.custom;
+    const mask = new Uint8Array(p.rows * p.cols);
+    if (kind !== 'clear') {
+      for (const cell of customShape(p.rows, p.cols, kind)) mask[cell] = 1;
+    }
+    this.customCells = mask;
+    this.rebuildCustom();
+  }
+
+  startCustomGame() {
+    if (this.mode !== 'custom') return;
+    if (!this.game.isPlayable) {
+      this.flashHint(`至少需要 ${this.params.custom.win} 个连通格点组成一条五连线`);
+      return;
+    }
+    this.customEditing = false;
+    this.gen++;
+    this.resetPlayState();
     this.updateAll();
     this.requestDraw();
     this.maybeAI();
+  }
+
+  editCustom() {
+    if (this.mode !== 'custom' || this.customEditing) return;
+    this.customEditing = true;
+    this.gen++;
+    this.resetPlayState();
+    this.updateAll();
+    this.requestDraw();
+  }
+
+  /** Toggle one lattice point while the editor's paint stroke is active. */
+  paintCustomCell(cell) {
+    const paint = this.customPaint;
+    if (!paint || paint.visited.has(cell)) return;
+    paint.visited.add(cell);
+    const want = paint.add ? 1 : 0;
+    if (this.customCells[cell] === want) return;
+    this.customCells[cell] = want;
+    this.rebuildCustom();
   }
 
   boardDims() {
@@ -651,6 +903,9 @@ export class App {
     if (this.mode === 'grow') return `${this.params.grow.startSize}→${g.rows}`;
     if (this.mode === 'sphere') return `${g.rows}纬×${g.cols}经`;
     if (this.mode === 'hex') return `N=${g.radiusN}`;
+    if (this.mode === 'triad') return `半径 ${g.radiusN} · ${g.cellCount} 格`;
+    if (this.mode === 'movable') return `${g.rows}×${g.cols} · 库存 ${g.stockEach}`;
+    if (this.mode === 'custom') return `${g.rows}×${g.cols} · ${g.activeCount} 点`;
     return `${g.rows}×${g.cols}`;
   }
 
@@ -659,6 +914,7 @@ export class App {
   }
 
   isHumanTurn() {
+    if (this.mode === 'custom' && this.customEditing) return false;
     if (this.game.isTerminal(this.state)) return false;
     if (this.opponent === 'human') return true;
     return this.state.side === this.humanColor;
@@ -666,6 +922,7 @@ export class App {
 
   maybeAI() {
     if (this.opponent !== 'ai') return;
+    if (this.mode === 'custom' && this.customEditing) return;
     const state = this.state;
     if (this.game.isTerminal(state)) return;
     if (state.side === this.humanColor) return;
@@ -691,6 +948,7 @@ export class App {
 
   onCanvasClick(ev) {
     if (this.justDragged) return;
+    if (this.mode === 'custom' && this.customEditing) return;
     if (!this.isHumanTurn()) return;
     if (this.aiThinking || this.anim) return;
     const p = this.view.pointFromEvent(ev);
@@ -700,11 +958,28 @@ export class App {
   }
 
   onCanvasDown(ev) {
-    if (this.mode !== 'sphere' || ev.button !== 0) return;
-    this.dragState = { x: ev.clientX, y: ev.clientY, moved: false };
+    if (ev.button !== 0) return;
+    if (this.mode === 'sphere') {
+      this.dragState = { x: ev.clientX, y: ev.clientY, moved: false };
+      return;
+    }
+    if (this.mode === 'custom' && this.customEditing) {
+      const p = this.view.pointFromEvent(ev);
+      const hit = this.view.hitTest(p.x, p.y);
+      if (!hit || hit.kind !== 'cell') return;
+      this.customPaint = { add: this.customCells[hit.cell] !== 1, visited: new Set() };
+      this.paintCustomCell(hit.cell);
+      ev.preventDefault();
+    }
   }
 
   onWindowMove(ev) {
+    if (this.customPaint) {
+      const p = this.view.pointFromEvent(ev);
+      const hit = this.view.hitTest(p.x, p.y);
+      if (hit && hit.kind === 'cell') this.paintCustomCell(hit.cell);
+      return;
+    }
     const drag = this.dragState;
     if (!drag) return;
     const dx = ev.clientX - drag.x;
@@ -719,6 +994,10 @@ export class App {
   }
 
   onWindowUp() {
+    if (this.customPaint) {
+      this.customPaint = null;
+      return;
+    }
     const drag = this.dragState;
     if (!drag) return;
     this.dragState = null;
@@ -759,6 +1038,31 @@ export class App {
     if (g.type === 'stack') {
       if (hit.kind !== 'cell') return;
       if (state.heights[hit.cell] >= g.maxStack) return;
+      this.commitMove(hit.cell, false);
+      return;
+    }
+
+    if (g.type === 'triad') {
+      if (hit.kind !== 'cell') return;
+      if (state.phase === 1) {
+        const enc = state.enc;
+        if (!enc || !enc.ends.includes(hit.cell) || enc.blocked.includes(hit.cell)) return;
+        this.commitMove(hit.cell, false);
+        return;
+      }
+      if (state.board[hit.cell] !== 0) return;
+      this.commitMove(hit.cell, false);
+      return;
+    }
+
+    if (g.type === 'movable') {
+      this.handleMovableHit(hit);
+      return;
+    }
+
+    if (g.type === 'custom') {
+      if (hit.kind !== 'cell' || !g.active[hit.cell]) return;
+      if (state.board[hit.cell] !== 0) return;
       this.commitMove(hit.cell, false);
       return;
     }
@@ -805,6 +1109,76 @@ export class App {
     this.requestDraw();
   }
 
+  movableDests() {
+    if (this.selectedCell == null) return [];
+    return this.game.moveDests(this.state, this.selectedCell);
+  }
+
+  handleMovableHit(hit) {
+    if (hit.kind !== 'cell') return;
+    const g = this.game;
+    const state = this.state;
+    const cell = hit.cell;
+    const side = state.side;
+
+    if (this.selectedCell != null) {
+      // Clicking another own stone reselects; the frozen rule is enforced.
+      if (state.board[cell] === side) {
+        if (g.isFrozen(state, cell)) {
+          this.flashHint('刚移动过的棋子，本方下一回合才能再次移动');
+          return;
+        }
+        this.selectedCell = cell;
+        this.updateAll();
+        this.requestDraw();
+        return;
+      }
+      if (state.board[cell] === 0 && this.movableDests().includes(cell)) {
+        this.commitMove(g.encodeMove(this.selectedCell, cell), false);
+        return;
+      }
+      // Anything else clears the selection (avoid accidental placements).
+      this.selectedCell = null;
+      this.updateAll();
+      this.requestDraw();
+      return;
+    }
+
+    if (state.board[cell] === side) {
+      if (g.isFrozen(state, cell)) {
+        this.flashHint('刚移动过的棋子，本方下一回合才能再次移动');
+        return;
+      }
+      if (g.moveDests(state, cell).length === 0) {
+        this.flashHint('这枚棋子四周都被堵住，无法移动');
+        return;
+      }
+      this.selectedCell = cell;
+      this.updateAll();
+      this.requestDraw();
+      return;
+    }
+
+    if (state.board[cell] !== 0) return;
+    if (state.stock[side] <= 0) {
+      this.flashHint('库存已经用完，只能移动棋子');
+      return;
+    }
+    if (state.moves === 0 && cell === g.center) {
+      this.flashHint('黑方第一手不能下在天元');
+      return;
+    }
+    this.commitMove(cell, false);
+  }
+
+  useShi() {
+    if (this.mode !== 'triad' || !this.isHumanTurn() || this.aiThinking || this.anim) return;
+    const state = this.state;
+    if (state.phase !== 0 || state.left !== 1 || state.shi[state.humanColor] !== 1) return;
+    if (state.moves === 0) return;
+    this.commitMove(SHI_MOVE, false);
+  }
+
   tryRotate(quad, dir) {
     if (this.pendingCell == null) return;
     const g = this.game;
@@ -822,12 +1196,21 @@ export class App {
     const next = this.game.apply(state, move);
     const label = this.game.moveLabel(move);
     this.pendingCell = null;
+    this.selectedCell = null;
+
+    let tag = '';
+    if (this.game.type === 'triad') {
+      if (move === SHI_MOVE) tag = '势';
+      else if (state.phase === 1) tag = next.winner === mover ? '反杀' : '合围';
+    }
+
     this.stack.push({
       state: next,
       move,
       label,
       mover,
       ai: byAI,
+      tag,
     });
 
     let anim = null;
@@ -877,6 +1260,7 @@ export class App {
 
   undo() {
     if (this.aiThinking || this.anim) return;
+    if (this.mode === 'custom' && this.customEditing) return;
     if (this.stack.length <= 1) return;
     this.gen++;
     this.stack.pop();
@@ -884,6 +1268,7 @@ export class App {
       this.stack.pop();
     }
     this.pendingCell = null;
+    this.selectedCell = null;
     this.lastSearch = null;
     this.els.aiStats.textContent = '';
     this.updateAll();
@@ -897,11 +1282,19 @@ export class App {
   }
 
   onKey(ev) {
-    if (ev.key === 'Escape' && this.pendingCell != null) {
-      this.pendingCell = null;
-      this.updateAll();
-      this.requestDraw();
-      return;
+    if (ev.key === 'Escape') {
+      if (this.selectedCell != null) {
+        this.selectedCell = null;
+        this.updateAll();
+        this.requestDraw();
+        return;
+      }
+      if (this.pendingCell != null) {
+        this.pendingCell = null;
+        this.updateAll();
+        this.requestDraw();
+        return;
+      }
     }
     if (this.mode === 'spin' && this.pendingCell != null && /^[1-4]$/.test(ev.key)) {
       this.tryRotate(Number(ev.key) - 1, this.spinDir);
@@ -936,6 +1329,9 @@ export class App {
       anim: this.anim,
       humanTurn: this.isHumanTurn(),
       humanSide: this.humanColor,
+      selection: this.selectedCell,
+      selectedDests: this.mode === 'movable' ? this.movableDests() : null,
+      editing: this.mode === 'custom' && this.customEditing,
     });
   }
 
@@ -945,8 +1341,10 @@ export class App {
     const mode = MODES[this.mode];
     const p = this.params[this.mode];
     const g = this.game;
+    const editing = this.mode === 'custom' && this.customEditing;
     this.els.rules.textContent = rulesFor(this.mode, p);
     let foot = `${mode.label} · ${g.rows}×${g.cols} · 黑先`;
+    let rule = `黑先 · ${g.win} 连获胜`;
     if (this.mode === 'grow') {
       const size = g.activeSize(state.moves);
       foot = `${mode.label} · 当前 ${size}×${size} · 上限 ${g.rows}×${g.rows}`;
@@ -964,13 +1362,54 @@ export class App {
       foot = `${mode.label} · N=${g.radiusN} · ${g.cellCount} 格点 · ${g.win} 连`;
     } else if (this.mode === 'octagon') {
       foot = `${mode.label} · ${g.rows}×${g.cols} 切角 ${g.cut} · ${g.win} 连`;
+    } else if (this.mode === 'triad') {
+      foot = `${mode.label} · 半径 ${g.radiusN} · ${g.cellCount} 格点 · 黑→白→红`;
+      rule = '黑先 · 单活四触发合围 · 五连获胜';
+    } else if (this.mode === 'movable') {
+      foot = `${mode.label} · ${g.rows}×${g.cols} · 黑剩 ${state.stock[BLACK]} / 白剩 ${state.stock[WHITE]}`;
+      rule = `黑先 · 每人 ${g.stockEach} 子 · 连五获胜`;
+    } else if (this.mode === 'custom') {
+      foot = `${mode.label} · ${g.rows}×${g.cols} · ${g.activeCount} 个可用点 · ${g.win} 连`;
+      rule = editing
+        ? `已点出 ${g.activeCount} 个格点 · ${g.windows.length} 条五连线`
+        : `黑先 · ${g.win} 连获胜 · ${g.activeCount} 个可用点`;
     } else {
       foot = `${mode.label} · ${g.rows}×${g.cols} · ${g.win} 连获胜`;
     }
     this.els.footNote.textContent = foot;
-    this.els.footRule.textContent = `黑先 · ${g.win} 连获胜`;
-    this.els.undo.disabled = this.stack.length <= 1 || this.aiThinking;
+    this.els.footRule.textContent = rule;
+    this.els.undo.disabled = this.stack.length <= 1 || this.aiThinking || editing;
     this.els.spinDir.textContent = this.spinDir === 1 ? '↻ 顺时针' : '↺ 逆时针';
+
+    // Custom editor overlay + triad 势 chips / buttons.
+    document.body.dataset.editing = editing ? '1' : '';
+    this.els.editor.classList.toggle('hidden', !editing);
+    if (editing) {
+      this.els.editorCount.textContent = `${g.activeCount} 点 · ${g.windows.length} 条五连线`;
+      this.els.editorStart.disabled = !g.isPlayable;
+    }
+    const isTriad = this.mode === 'triad';
+    this.els.shiRow.classList.toggle('hidden', !isTriad);
+    if (isTriad) {
+      this.els.shiBlack.textContent = `黑 ${state.shi[1]}`;
+      this.els.shiWhite.textContent = `白 ${state.shi[2]}`;
+      this.els.shiRed.textContent = `红 ${state.shi[3]}`;
+      this.els.shiBlack.classList.toggle('on', state.shi[1] === 1);
+      this.els.shiWhite.classList.toggle('on', state.shi[2] === 1);
+      this.els.shiRed.classList.toggle('on', state.shi[3] === 1);
+    }
+    this.els.editBoard.classList.toggle('hidden', this.mode !== 'custom');
+    this.els.editBoard.disabled = editing;
+    this.els.useShi.classList.toggle('hidden', !isTriad);
+    const shiReady =
+      isTriad &&
+      !state.winner &&
+      state.phase === 0 &&
+      state.left === 1 &&
+      state.moves > 0 &&
+      state.shi[state.side] === 1 &&
+      this.isHumanTurn();
+    this.els.useShi.disabled = !shiReady;
 
     if (this.els.keyHelp) {
       if (this.mode === 'spin') {
@@ -990,6 +1429,12 @@ export class App {
         this.els.keyHelp.textContent = '六个方向均可连子 · 无需旋转';
       } else if (this.mode === 'octagon') {
         this.els.keyHelp.textContent = '四角为切角 · 只在八边形内落子';
+      } else if (this.mode === 'triad') {
+        this.els.keyHelp.textContent = '单活四必被合围 · 双威胁才能赢 · 势可一回合两子';
+      } else if (this.mode === 'movable') {
+        this.els.keyHelp.textContent = '点击己子选中，再点 1–2 格内的空点移动 · 不可跳子';
+      } else if (this.mode === 'custom') {
+        this.els.keyHelp.textContent = '点击 / 拖动格点绘制棋盘 · 洞不算连线';
       } else {
         this.els.keyHelp.textContent = '点击交叉点落子';
       }
@@ -998,26 +1443,54 @@ export class App {
     const winner = state.winner;
     let turnText = '';
     let dot = 'black';
-    if (winner === DRAW) {
+    if (editing) {
+      turnText = '绘制棋盘';
+      dot = 'edit';
+    } else if (winner === DRAW) {
       turnText = '和棋';
       dot = 'draw';
     } else if (winner) {
       turnText = `${this.game.sideName(winner)}获胜`;
-      dot = winner === BLACK ? 'black' : 'white';
+      dot = turnDotClass(winner);
     } else if (this.aiThinking) {
       turnText = 'AI 思考中…';
-      dot = 'white';
+      dot = turnDotClass(state.side);
     } else {
       turnText = `${this.game.sideName(state.side)}落子`;
-      dot = state.side === BLACK ? 'black' : 'white';
+      dot = turnDotClass(state.side);
     }
     this.els.turnText.textContent = turnText;
     this.els.turnDot.className = `turn-dot ${dot}`;
 
     let hint = mode.hint;
-    if (winner) hint = '点击「新局」再来一盘，或「悔棋」回到上一步。';
-    else if (this.aiThinking) hint = '正在搜索最佳着法…';
-    else if (this.mode === 'spin' && this.pendingCell != null) {
+    if (editing) {
+      hint = '点击或拖动格点增删位置；至少一条五连线后点「开始对局」';
+    } else if (winner) {
+      hint = '点击「新局」再来一盘，或「悔棋」回到上一步。';
+    } else if (this.aiThinking) {
+      hint = '正在搜索最佳着法…';
+    } else if (this.mode === 'triad') {
+      if (state.phase === 1 && state.enc) {
+        const left = state.enc.ends.filter((c) => !state.enc.blocked.includes(c)).length;
+        hint = `合围！${g.sideName(state.side)} 封住完成点（还剩 ${left} 处），落子后轮到下一位防守方`;
+      } else if (state.extra) {
+        hint = '用势：先落奖励子（不能直接连五），再落常规一子';
+      } else if (shiReady) {
+        hint = `${g.sideName(state.side)}有 1 点势：可点「用势」本回合落两子`;
+      } else {
+        hint = '单活四必被合围，需要双活四或活四加冲四才能取胜';
+      }
+    } else if (this.mode === 'movable') {
+      if (this.selectedCell != null) {
+        hint = `已选 ${g.moveLabel(this.selectedCell)}，点击琥珀色落点移动（1–2 格直线，不可跳子）`;
+      } else if (state.stock[state.side] > 0) {
+        hint = '点击空点落子，或点自己的棋子再点落点移动；黑方首手不可下天元';
+      } else {
+        hint = '库存已经用完，只能移动自己的棋子';
+      }
+    } else if (this.mode === 'custom') {
+      hint = `只能在已点出的 ${g.activeCount} 个格点落子；跨过空缺的五连不算数`;
+    } else if (this.mode === 'spin' && this.pendingCell != null) {
       const label = this.game.moveLabel(this.game.encode(this.pendingCell, 0, 1));
       hint = `已选 ${label.split('↻')[0]}，点击高亮象限旋转（右键反向，Esc 取消，1–4 快选）`;
     } else if (this.mode === 'grow') {
@@ -1037,7 +1510,14 @@ export class App {
 
     if (this.lastSearch && this.opponent === 'ai') {
       const s = this.lastSearch;
-      this.els.aiStats.textContent = `上一步 AI：深度 ${s.depth} · ${s.nodes.toLocaleString('en-US')} 节点 · ${Math.round(s.ms)} ms`;
+      let stats = `上一步 AI：深度 ${s.depth} · ${s.nodes.toLocaleString('en-US')} 节点 · ${Math.round(s.ms)} ms`;
+      if (s.scores && this.mode === 'triad') {
+        const [b, w, r] = [s.scores[1], s.scores[2], s.scores[3]].map((v) =>
+          Math.abs(v) > 1e8 ? (v > 0 ? '+M' : '-M') : Math.round(v)
+        );
+        stats += ` · 局分 黑${b} 白${w} 红${r}`;
+      }
+      this.els.aiStats.textContent = stats;
     }
 
     this.renderLog();
@@ -1055,7 +1535,7 @@ export class App {
       num.className = 'log-num';
       num.textContent = String(i + 1).padStart(2, '0');
       const dot = document.createElement('span');
-      dot.className = `log-dot ${e.mover === BLACK ? 'black' : 'white'}`;
+      dot.className = `log-dot ${turnDotClass(e.mover)}`;
       const mv = document.createElement('span');
       mv.className = 'log-move';
       mv.textContent = e.label;
@@ -1074,6 +1554,12 @@ export class App {
         tag.className = 'log-morph';
         tag.textContent = '变形';
         tag.title = e.state.lastTransform.label;
+        row.append(tag);
+      }
+      if (e.tag) {
+        const tag = document.createElement('span');
+        tag.className = `log-tag${e.tag === '反杀' ? ' red' : ''}`;
+        tag.textContent = e.tag;
         row.append(tag);
       }
       if (e.ai) {

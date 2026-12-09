@@ -10,15 +10,19 @@ import { DynamicGame } from '../src/variants/dynamic.js';
 import { SphereGame } from '../src/variants/sphere.js';
 import { HexGame } from '../src/variants/hex.js';
 import { OctagonGame } from '../src/variants/octagon.js';
+import { TripleGame } from '../src/variants/triple.js';
+import { MovableGame } from '../src/variants/movable.js';
+import { CustomGame } from '../src/variants/custom.js';
 import { perft } from '../src/core/perft.js';
 import { Searcher } from '../src/core/search.js';
+import { TripleSearcher } from '../src/core/search3.js';
 
 const rows = [];
 
-function bench(mode, game, setup, depth, cfg) {
+function bench(mode, game, setup, depth, cfg, makeSearcher = (g) => new Searcher(g)) {
   let state = game.initial();
   for (const m of setup) state = game.apply(state, m);
-  const searcher = new Searcher(game);
+  const searcher = makeSearcher(game);
   const res = searcher.search(state, cfg);
   rows.push({
     mode,
@@ -104,6 +108,32 @@ const octagonSetup = [60, 49, 72, 48, 50, 59];
 bench('octagon normal', octagon, octagonSetup, 4, { maxDepth: 4, timeMs: 650 });
 bench('octagon hard', octagon, octagonSetup, 5, { maxDepth: 5, timeMs: 2200 });
 
+const triad = new TripleGame({ radius: 5 });
+const triadSetup = [46, 44, 56, 35, 34, 47, 36, 43, 57, 37, 55, 66];
+bench('triad normal', triad, triadSetup, 3, { maxDepth: 3, timeMs: 900 }, (g) => new TripleSearcher(g));
+bench('triad hard', triad, triadSetup, 4, { maxDepth: 4, timeMs: 1800 }, (g) => new TripleSearcher(g));
+
+const movable = new MovableGame();
+const movableSetup = [
+  113, 111, 98, 97,
+  movable.encodeMove(113, 114), movable.encodeMove(111, 110),
+  99, 96,
+];
+bench('movable normal', movable, movableSetup, 4, { maxDepth: 4, timeMs: 1000 });
+bench('movable hard', movable, movableSetup, 5, { maxDepth: 5, timeMs: 2400 });
+
+const crossCells = [
+  4, 5, 6, 15, 16, 17, 26, 27, 28, 37, 38, 39,
+  44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54,
+  55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+  66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76,
+  81, 82, 83, 92, 93, 94, 103, 104, 105, 114, 115, 116,
+];
+const custom = new CustomGame({ rows: 11, cols: 11, win: 5, cells: crossCells });
+const customSetup = [58, 50, 59, 51, 60, 52, 74, 54];
+bench('custom normal', custom, customSetup, 5, { maxDepth: 5, timeMs: 1200 });
+bench('custom hard', custom, customSetup, 6, { maxDepth: 6, timeMs: 4500 });
+
 const perftRows = [
   ['classic 7x7', new ClassicGame({ rows: 7, cols: 7 }), 3],
   ['gravity 7x7', new GravityGame(), 5],
@@ -115,6 +145,9 @@ const perftRows = [
   ['sphere 7x14', new SphereGame(), 2],
   ['hex radius4', new HexGame(), 2],
   ['octagon 11x11 cut2', new OctagonGame(), 2],
+  ['triad radius5', new TripleGame({ radius: 5 }), 2],
+  ['movable 15x15', new MovableGame(), 1],
+  ['custom cross 11x11', new CustomGame({ rows: 11, cols: 11, win: 5, cells: crossCells }), 1],
 ].map(([name, game, depth]) => ({
   name,
   depth,

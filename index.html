@@ -6,7 +6,7 @@
     <title>五子棋变体实验室 · Gomoku Variant Lab</title>
     <meta
       name="description"
-      content="经典、重力、旋转、堆叠、扩张、迷雾、动态、球面、六边与八边十种五子棋规则共用一套搜索与验证框架的浏览器实验程序。"
+      content="经典、重力、旋转、堆叠、扩张、迷雾、动态、球面、六边、八边、三足鼎立、可移动与自定义棋盘十三种五子棋规则共用一套搜索与验证框架的浏览器实验程序。"
     />
     <link
       rel="icon"
@@ -21,7 +21,7 @@
           <div class="logo">五</div>
           <div class="brand-text">
             <h1>五子棋变体实验室</h1>
-            <p>Classic · Gravity · Spin · Stack · Grow · Fog · Morph · Sphere · Hex · Octagon</p>
+            <p>Classic · Gravity · Spin · Stack · Grow · Fog · Morph · Sphere · Hex · Octagon · Triad · Movable · Custom</p>
           </div>
         </div>
         <div class="topbar-meta">
@@ -183,6 +183,57 @@
                 <span class="mode-meta">9–15 长宽可调<br />切角棋盘</span>
                 <span class="mode-desc">切去四角，四向连子</span>
               </button>
+              <button class="mode" data-mode="triad" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 7.4 7.4 15.6h9.2L12 7.4z" stroke="currentColor" stroke-width="1.1" opacity=".3" />
+                    <circle cx="12" cy="5.4" r="2.2" fill="currentColor" />
+                    <circle cx="5.8" cy="17.1" r="2.2" fill="currentColor" opacity=".62" />
+                    <circle cx="18.2" cy="17.1" r="2.2" fill="currentColor" opacity=".36" />
+                  </svg>
+                </span>
+                <span class="mode-en">TRIAD</span>
+                <span class="mode-name">三足鼎立</span>
+                <span class="mode-meta">半径 4–6<br />三人轮流</span>
+                <span class="mode-desc">单活四必被合围，双威胁才能赢</span>
+              </button>
+              <button class="mode" data-mode="movable" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="3" width="18" height="18" rx="2.4" stroke="currentColor" stroke-width="1.1" opacity=".4" />
+                    <path d="M8 8h8M8 8v8" stroke="currentColor" stroke-width="1" opacity=".28" />
+                    <circle cx="8" cy="16" r="1.7" fill="currentColor" opacity=".45" />
+                    <circle cx="16" cy="8" r="2.2" fill="currentColor" />
+                    <path d="M9.9 14.1l4.4-4.4M14.3 9.7h-2.6M14.3 9.7v2.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="mode-en">MOVABLE</span>
+                <span class="mode-name">可移动五子棋</span>
+                <span class="mode-meta">9–19 长宽可调<br />移子 1–2 格</span>
+                <span class="mode-desc">落子或移动己子，连五获胜</span>
+              </button>
+              <button class="mode" data-mode="custom" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <g fill="currentColor" opacity=".32">
+                      <circle cx="6" cy="6" r="1.2" />
+                      <circle cx="12" cy="6" r="1.2" />
+                      <circle cx="18" cy="6" r="1.2" />
+                      <circle cx="6" cy="12" r="1.2" />
+                      <circle cx="18" cy="12" r="1.2" />
+                      <circle cx="6" cy="18" r="1.2" />
+                      <circle cx="12" cy="18" r="1.2" />
+                      <circle cx="18" cy="18" r="1.2" />
+                    </g>
+                    <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+                    <path d="M4 4h4M16 4h4M4 4v4M20 20h-4M4 20h4M20 16v-4" stroke="currentColor" stroke-width="1" opacity=".5" />
+                  </svg>
+                </span>
+                <span class="mode-en">CUSTOM</span>
+                <span class="mode-name">自定义棋盘</span>
+                <span class="mode-meta">9–15 长宽可调<br />先画后下</span>
+                <span class="mode-desc">点出棋盘形状，再开始对局</span>
+              </button>
             </div>
           </section>
 
@@ -190,6 +241,22 @@
             <h2>棋盘参数</h2>
             <p class="param-note">拖动滑杆即可调整棋盘尺寸与规则，松手后立即开新局。</p>
             <div class="param-fields" id="param-fields"></div>
+          </section>
+
+          <section class="panel editor-panel hidden" id="board-editor">
+            <h2>绘制棋盘</h2>
+            <div class="editor-head">
+              <span class="editor-count" id="editor-count"></span>
+              <span class="editor-hint">点击 / 拖动格点增删位置</span>
+            </div>
+            <div class="editor-tools">
+              <button class="editor-btn" id="editor-diamond" type="button">菱形</button>
+              <button class="editor-btn" id="editor-square" type="button">方形</button>
+              <button class="editor-btn" id="editor-all" type="button">全选</button>
+              <button class="editor-btn" id="editor-clear" type="button">清空</button>
+            </div>
+            <button class="editor-start" id="editor-start" type="button">开始对局</button>
+            <p class="editor-note">至少存在一条五连线才能开始；跨过空缺格点的连线不算数。</p>
           </section>
 
           <section class="panel">
@@ -215,12 +282,20 @@
             <button id="new-game" class="btn primary" type="button">新局</button>
             <button id="undo" class="btn" type="button" disabled>悔棋</button>
             <button id="spin-dir" class="btn hidden" type="button">↻ 顺时针</button>
+            <button id="use-shi" class="btn shi-btn hidden" type="button" title="消耗 1 点势，本回合落两子">用势 · 双落</button>
+            <button id="edit-board" class="btn hidden" type="button">编辑棋盘</button>
           </section>
 
           <section class="panel status">
             <div class="turn">
               <span class="turn-dot black" id="turn-dot"></span>
               <span id="turn-text">黑方落子</span>
+            </div>
+            <div class="shi-row hidden" id="shi-row">
+              <span class="shi-label">势</span>
+              <span class="shi-chip black" id="shi-black">黑 0</span>
+              <span class="shi-chip white" id="shi-white">白 0</span>
+              <span class="shi-chip red" id="shi-red">红 0</span>
             </div>
             <p class="hint" id="hint">点击交叉点落子</p>
             <p class="ai-stats" id="ai-stats"></p>
