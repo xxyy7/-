@@ -1,10 +1,11 @@
 import { Game, DRAW } from '../core/game.js';
-import { buildWindows, winAt, virtualWinAt } from '../core/windows.js';
 
 /**
  * Octagonal Gomoku: a square board with its four corners cut off, giving an
- * eight-sided playable region. Lines are the usual four directions, but every
- * window must stay inside the octagon.
+ * eight-sided playable region. Lines are the usual four directions, but the
+ * four diagonal cut edges act as mirrors: a line that runs into a cut corner
+ * reflects (like a billiard ball) and continues into the board, so a window
+ * may bend around a corner. The flat outer edges still end a line.
  */
 export class OctagonGame extends Game {
   constructor({ rows, cols, size = 11, cut = 2, win = 5 } = {}) {
@@ -25,8 +26,81 @@ export class OctagonGame extends Game {
     this.playable = 0;
     for (let i = 0; i < this.cellCount; i++) this.playable += this.valid[i];
 
-    this.windows = buildWindows(r, c, win).filter((w) => w.every((cell) => this.valid[cell]));
+    this.windows = this.buildReflectedWindows();
+    this.winAtCell = Array.from({ length: this.cellCount }, () => []);
+    for (const w of this.windows) {
+      for (const cell of w) this.winAtCell[cell].push(w);
+    }
     this.near2 = this.buildNear2(r, c);
+  }
+
+  /**
+   * Reflect a step that would enter a cut corner. The four chamfers are 45°
+   * mirrors, so a horizontal/vertical step becomes vertical/horizontal. Cells
+   * in the removed corner squares are never entered, which keeps every window
+   * on playable points.
+   */
+  reflectStep(r, c, dr, dc) {
+    const top = r < this.cut;
+    const bottom = r >= this.rows - this.cut;
+    const left = c < this.cut;
+    const right = c >= this.cols - this.cut;
+    if (!((top || bottom) && (left || right))) return null;
+    // Top-left / bottom-right chamfer has normal (1, 1); the other two (1, -1).
+    const diagA = (top && left) || (bottom && right);
+    return diagA ? [-dc, -dr] : [dc, dr];
+  }
+
+  /** Ray-trace windows with mirror reflections at the four chamfers. */
+  buildReflectedWindows() {
+    const { rows, cols, win: k, valid } = this;
+    const windows = [];
+    const seen = new Set();
+    const dirs = [
+      [0, 1],
+      [1, 0],
+      [1, 1],
+      [1, -1],
+    ];
+
+    for (let start = 0; start < this.cellCount; start++) {
+      if (!valid[start]) continue;
+      const r0 = Math.floor(start / cols);
+      const c0 = start % cols;
+      for (const [dr0, dc0] of dirs) {
+        const path = [start];
+        let r = r0;
+        let c = c0;
+        let dr = dr0;
+        let dc = dc0;
+        let reflections = 0;
+        while (path.length < k && reflections < 12) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) break;
+          if (!valid[nr * cols + nc]) {
+            const refl = this.reflectStep(nr, nc, dr, dc);
+            if (!refl) break;
+            dr = refl[0];
+            dc = refl[1];
+            reflections++;
+            continue;
+          }
+          r = nr;
+          c = nc;
+          path.push(r * cols + c);
+        }
+        if (path.length !== k) continue;
+        if (new Set(path).size !== k) continue;
+        const forward = path.join(',');
+        const backward = [...path].reverse().join(',');
+        const key = forward < backward ? forward : backward;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        windows.push(path);
+      }
+    }
+    return windows;
   }
 
   buildNear2(rows, cols) {
@@ -92,6 +166,39 @@ export class OctagonGame extends Game {
     return moves.length ? moves : this.legalMoves(state);
   }
 
+  /** Would `player` on the empty cell `cell` complete a (possibly bent) line? */
+  wouldWin(board, cell, player) {
+    const list = this.winAtCell[cell];
+    if (!list) return false;
+    for (const w of list) {
+      let ok = true;
+      for (let i = 0; i < w.length; i++) {
+        if (board[w[i]] !== player) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+
+  lineAt(board, cell, player) {
+    const list = this.winAtCell[cell];
+    if (!list) return null;
+    for (const w of list) {
+      let ok = true;
+      for (let i = 0; i < w.length; i++) {
+        if (board[w[i]] !== player) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) return w.slice();
+    }
+    return null;
+  }
+
   orderScore(state, move) {
     const board = state.board;
     let score = this.centerWeight[move] * 12;
@@ -99,8 +206,8 @@ export class OctagonGame extends Game {
     for (let j = 0; j < near.length; j++) {
       if (board[near[j]] !== 0) score += 3;
     }
-    if (virtualWinAt(board, move, state.side, this.rows, this.cols, this.win)) score += 1e7;
-    if (virtualWinAt(board, move, 3 - state.side, this.rows, this.cols, this.win)) score += 5e6;
+    if (this.wouldWin(board, move, state.side)) score += 1e7;
+    if (this.wouldWin(board, move, 3 - state.side)) score += 5e6;
     return score;
   }
 
@@ -116,7 +223,7 @@ export class OctagonGame extends Game {
     }
     const board = state.board.slice();
     board[move] = state.side;
-    const winLine = winAt(board, move, state.side, this.rows, this.cols, this.win);
+    const winLine = this.lineAt(board, move, state.side);
 
     const z = this.z;
     const h1 = (state.h1 ^ z.z1[move * 3 + state.side] ^ z.side1) >>> 0;

@@ -48,7 +48,7 @@ const MODES = {
     blurb: '落子后按间隔旋转象限',
     rules:
       '偶数方形棋盘分为四个等大方形象限，黑先。默认每回合先落一子，再选择任一含棋子的象限顺/逆时针旋转 90°。' +
-      '可设置「每 N 子旋转一次」，其余回合只落子不旋转。',
+      '可设置「每 N 子旋转一次」，其余回合只落子不旋转。默认 6×6、连 4；想玩连 5 建议把棋盘调到 8×8 以上。',
     hint: '第 1 步：点击空位落子；第 2 步：点击高亮象限旋转（右键反向）',
   },
   stack: {
@@ -81,7 +81,7 @@ const MODES = {
     blurb: '只看得见落点附近的敌子',
     rules:
       '黑先。己方棋子始终可见；对方棋子只有在距离你最近一次落子若干格以内才显示，' +
-      '其余藏在迷雾中。落子不受视野限制，终局揭晓全盘。AI 拥有完整棋盘信息。',
+      '其余藏在迷雾中。落子不受视野限制，终局揭晓全盘。AI 默认与你同样受视野限制，可在参数中切换为全知。',
     hint: '视野跟随你的最近落子，周围若干格内的敌子可见',
   },
   dynamic: {
@@ -92,7 +92,8 @@ const MODES = {
     blurb: '每 2–10 步旋转/平移/翻面',
     rules:
       '方形棋盘，黑先。每落 N 子，棋盘按「顺时针旋转 90° → 环形平移 → 对角区域交换」循环变形一次。' +
-      '变形后若仅一方成五则该方获胜，双方同时成五判和；落子直接成五则不再变形。',
+      '旋转与平移保持棋子相对位置，对角交换会重组连线；变形后若仅一方成五则该方获胜，双方同时成五判和。' +
+      '落子直接成五则不再变形；若变形只会替对手成五，本次变形取消。',
     hint: '棋盘按设定间隔变形，注意下一次的方向',
   },
   sphere: {
@@ -118,9 +119,9 @@ const MODES = {
     en: 'OCTAGON',
     board: '9–15 × 9–15',
     tag: '棋盘形状',
-    blurb: '切去四角的八边形棋盘',
+    blurb: '切去四角、斜边可反射连线',
     rules: '',
-    hint: '四角已切去，只能落在八边形区域内',
+    hint: '四角已切去，连线撞到切角斜边会折向',
   },
   triad: {
     label: '三足鼎立',
@@ -194,6 +195,12 @@ const PARAM_SPECS = {
     { key: 'cols', label: '列数', options: range(9, 19), fmt: (v) => `${v} 列` },
     { key: 'fogRadius', label: '视野', options: [1, 2, 3, 4], fmt: (v) => `半径 ${v}` },
     { key: 'win', label: '连子', options: [4, 5], fmt: (v) => `${v} 子` },
+    {
+      key: 'fairAI',
+      label: 'AI 视野',
+      type: 'toggle',
+      fmt: (v) => (v ? '同样受限' : '全知'),
+    },
   ],
   dynamic: [
     { key: 'size', label: '棋盘', options: range(7, 15, 2), fmt: (v) => `${v}×${v}` },
@@ -219,7 +226,7 @@ const PARAM_SPECS = {
   movable: [
     { key: 'rows', label: '行数', options: range(9, 19, 2), fmt: (v) => `${v} 行` },
     { key: 'cols', label: '列数', options: range(9, 19, 2), fmt: (v) => `${v} 列` },
-    { key: 'stock', label: '库存', options: [16, 18, 20, 22, 24], fmt: (v) => `每人 ${v} 子` },
+    { key: 'stockPct', label: '库存比例', options: [8, 10, 12, 14], fmt: (v) => `每方 ${v}%` },
   ],
   custom: [
     { key: 'rows', label: '行数', options: range(9, 15, 2), fmt: (v) => `${v} 行` },
@@ -232,16 +239,16 @@ function defaultParams() {
   return {
     classic: { rows: 15, cols: 15, win: 5 },
     gravity: { rows: 7, cols: 7, win: 5 },
-    spin: { size: 6, spinEvery: 1, win: 5 },
+    spin: { size: 6, spinEvery: 1, win: 4 },
     stack: { rows: 9, cols: 9, maxStack: 3, win: 5 },
     grow: { startSize: 7, maxSize: 15, growEvery: 8 },
-    fog: { rows: 15, cols: 15, fogRadius: 2, win: 5 },
+    fog: { rows: 15, cols: 15, fogRadius: 2, win: 5, fairAI: 1 },
     dynamic: { size: 11, transformEvery: 4, win: 5 },
     sphere: { rows: 7, cols: 14, win: 5 },
-    hex: { radius: 4, win: 5 },
+    hex: { radius: 5, win: 5 },
     octagon: { rows: 11, cols: 11, cut: 2, win: 5 },
     triad: { radius: 5 },
-    movable: { rows: 15, cols: 15, stock: 20 },
+    movable: { rows: 15, cols: 15, stockPct: 10 },
     custom: { rows: 11, cols: 11, win: 5 },
   };
 }
@@ -268,7 +275,8 @@ function rulesFor(mode, p) {
     return (
       `${p.size}×${p.size} 棋盘分为四个 ${half}×${half} 象限，黑先。${cadence}` +
       `旋转时选择任一含棋子的象限顺/逆时针旋转 90°。落子直接 ${p.win} 连时可免旋转；` +
-      `旋转后若双方同时成 ${p.win} 判和；若旋转只为对手成 ${p.win}，则对手获胜。`
+      `旋转后若双方同时成 ${p.win} 判和；若旋转只为对手成 ${p.win}，则对手获胜。` +
+      `6×6 推荐连 4；要玩连 5 建议把棋盘调到 8×8 以上。`
     );
   }
   if (mode === 'stack') {
@@ -289,14 +297,19 @@ function rulesFor(mode, p) {
     return (
       `${p.rows}×${p.cols} 棋盘，黑先。己方棋子始终可见；对方棋子只有在距离你最近一次落子 ` +
       `${p.fogRadius} 格（${span}×${span} 范围）以内才显示，其余藏在迷雾中。` +
-      `落子不受视野限制，终局揭晓全盘。AI 拥有完整棋盘信息。连 ${p.win} 子获胜。`
+      `落子不受视野限制，终局揭晓全盘。连 ${p.win} 子获胜。` +
+      (p.fairAI
+        ? '公平模式：AI 也只能看到自己视野内的棋子，并用“隐藏格不可落子”的信念棋盘搜索。'
+        : '全知模式：AI 拥有完整棋盘信息，挑战性更高。')
     );
   }
   if (mode === 'dynamic') {
     return (
       `${p.size}×${p.size} 棋盘，黑先。每落 ${p.transformEvery} 子，棋盘按` +
       '「顺时针旋转 90° → 环形平移 → 对角区域交换」循环变形一次。' +
-      `变形后若仅一方成 ${p.win} 则该方获胜，双方同时成 ${p.win} 判和；落子直接成五则不再变形。`
+      `变形后若仅一方成 ${p.win} 则该方获胜，双方同时成 ${p.win} 判和；落子直接成五则不再变形。` +
+      '旋转与平移保持每两颗棋子的相对位置，不会凭空造出连子；对角交换则会重组连线。' +
+      '若某次变形只会替对手成五（自己不成五），本次变形取消，避免“触发变形反而输棋”。'
     );
   }
   if (mode === 'sphere') {
@@ -318,7 +331,9 @@ function rulesFor(mode, p) {
   if (mode === 'octagon') {
     return (
       `${p.rows}×${p.cols} 方形棋盘切去四个 ${p.cut}×${p.cut} 角，形成八边形区域，黑先。` +
-      `横、竖、斜任意方向连续 ${p.win} 子获胜；切角处不可落子。`
+      `横、竖、斜任意方向连续 ${p.win} 子获胜；切角处不可落子。` +
+      `切角的斜边是镜面：连线撞到斜边会像台球一样折向，因此可以绕过切角继续延伸；` +
+      `此时一条五连可能由两段折线组成。撞到棋盘最外沿的直边则停止。`
     );
   }
   if (mode === 'triad') {
@@ -328,14 +343,16 @@ function rulesFor(mode, p) {
       '黑方第一手不能下在天元，必须落在天元周围的一圈。任意方向连成 5 子获胜。' +
       '关键制衡：当一方形成「活四」（四子相连、两端皆空）时，另外两方暂停常规回合，' +
       '各落一子封住两个完成点，称为合围；被合围者获得 1 点「势」。' +
-      '冲四（一端已被堵）不触发合围。防守方封堵时若顺带连成五子，立即反杀获胜。' +
+      '冲四（一端已被堵）不触发合围。防守方封堵时若顺带连成五子，立即反杀获胜；' +
+      '封堵顺带形成的活四则不再触发新的合围（合围进行期间以完成封堵为准）。' +
       '「势」上限 1 点，可在自己回合开始时消耗：先落一枚额外棋子（该子不能直接连五），' +
       '再落常规一子。单活四必被合围，因此需要双活四或活四加冲四才能取胜。'
     );
   }
   if (mode === 'movable') {
+    const per = Math.max(8, Math.round((p.rows * p.cols * p.stockPct) / 100));
     return (
-      `${p.rows}×${p.cols} 棋盘，黑先，双方各 ${p.stock} 枚库存棋子。每回合二选一：` +
+      `${p.rows}×${p.cols} 棋盘，黑先，双方各 ${per} 枚库存棋子（约每方 ${p.stockPct}% 格数）。每回合二选一：` +
       '从库存落一枚新子到空点，或移动自己的一枚棋子。移动只能沿横、竖、斜线走 1–2 格，' +
       '路径必须没有棋子阻挡，不能跳子、不能吃子。任一行动后连成 5 子即获胜；' +
       '黑方第一手不能下在天元。防循环：刚移动过的棋子下回合不能再动；' +
@@ -470,6 +487,7 @@ function createGame(mode, p, cells = null) {
       cols: p.cols,
       win: p.win,
       fogRadius: p.fogRadius,
+      fairAI: !!p.fairAI,
     });
   }
   if (mode === 'dynamic') {
@@ -492,7 +510,8 @@ function createGame(mode, p, cells = null) {
   }
   if (mode === 'triad') return new TripleGame({ radius: p.radius, win: 5 });
   if (mode === 'movable') {
-    return new MovableGame({ rows: p.rows, cols: p.cols, win: 5, stock: p.stock });
+    const stock = Math.max(8, Math.round((p.rows * p.cols * p.stockPct) / 100));
+    return new MovableGame({ rows: p.rows, cols: p.cols, win: 5, stock });
   }
   if (mode === 'custom') {
     return new CustomGame({ rows: p.rows, cols: p.cols, win: p.win, cells: cells || [] });
@@ -594,7 +613,7 @@ export class App {
       const input = ev.target.closest('input[data-param]');
       if (!input) return;
       const key = input.dataset.param;
-      const value = Number(input.value);
+      const value = input.type === 'checkbox' ? (input.checked ? 1 : 0) : Number(input.value);
       this.params[this.mode][key] = value;
       const spec = (PARAM_SPECS[this.mode] || []).find((s) => s.key === key);
       const out = input.closest('.param')?.querySelector('.param-value');
@@ -694,10 +713,6 @@ export class App {
     const values = this.params[this.mode];
     const frag = document.createDocumentFragment();
     for (const spec of specs) {
-      const options = spec.options;
-      if (!options.includes(values[spec.key])) values[spec.key] = options[0];
-      const step = Math.max(1, options[1] - options[0]);
-
       const wrap = document.createElement('div');
       wrap.className = 'param';
 
@@ -710,6 +725,26 @@ export class App {
       out.className = 'param-value';
       out.textContent = spec.fmt(values[spec.key]);
       head.append(name, out);
+
+      if (spec.type === 'toggle') {
+        const toggle = document.createElement('label');
+        toggle.className = 'param-toggle';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = !!values[spec.key];
+        input.dataset.param = spec.key;
+        input.setAttribute('aria-label', spec.label);
+        const track = document.createElement('span');
+        track.className = 'param-switch';
+        toggle.append(input, track);
+        wrap.append(head, toggle);
+        frag.append(wrap);
+        continue;
+      }
+
+      const options = spec.options;
+      if (!options.includes(values[spec.key])) values[spec.key] = options[0];
+      const step = Math.max(1, options[1] - options[0]);
 
       const input = document.createElement('input');
       input.type = 'range';
@@ -934,7 +969,9 @@ export class App {
 
     setTimeout(() => {
       if (gen !== this.gen) return;
-      const res = this.searcher.search(state, cfg);
+      // Fog fair mode: the AI searches a belief board without hidden enemies.
+      const view = this.game.aiView ? this.game.aiView(state) : state;
+      const res = this.searcher.search(view, cfg);
       if (gen !== this.gen) return;
       this.aiThinking = false;
       if (res.move === null) {

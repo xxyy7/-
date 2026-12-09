@@ -125,6 +125,31 @@ test('fog: hash after an odd number of stones matches recomputation', () => {
   assert.equal(s.h2, h2);
 });
 
+test('fog: fair mode masks enemies outside the AI vision', () => {
+  const g = new FogGame({ rows: 15, cols: 15, fogRadius: 2, fairAI: true });
+  // White at 40 lies 5 rows above black's last stone 113, so black cannot see it.
+  const s = play(g, g.initial(), [112, 114, 113, 40]);
+  assert.equal(s.side, BLACK);
+
+  const view = g.aiView(s);
+  assert.equal(view.board[40], 0, 'hidden enemy is blanked for evaluation');
+  assert.equal(view.hidden[40], 1, 'but its cell stays marked');
+  assert.equal(view.board[114], WHITE, 'visible enemy is kept');
+  assert.equal(view.board[112], BLACK);
+  assert.equal(view.board[113], BLACK);
+
+  assert.ok(!g.legalMoves(view).includes(40), 'hidden cell cannot be played');
+  assert.ok(!g.aiMoves(view).includes(40));
+  const open = { ...view, hidden: null };
+  assert.ok(g.legalMoves(open).includes(40), 'without the mask the cell looks empty');
+  assert.throws(() => g.apply(view, 40), /Illegal fog move/);
+  assert.notEqual(g.key(view), g.key(s), 'belief states hash apart from the real one');
+
+  const full = new FogGame({ rows: 15, cols: 15, fogRadius: 2 });
+  const visible = play(full, full.initial(), [112, 114, 113, 40]);
+  assert.equal(full.aiView(visible), visible, 'omniscient mode searches the real state');
+});
+
 test('dynamic: rotate, shift and region swap maps are correct', () => {
   const g = new DynamicGame();
   const a = new Int8Array(g.cellCount);
@@ -168,6 +193,34 @@ test('dynamic: occupied cells are illegal', () => {
   const g = new DynamicGame();
   const s = play(g, g.initial(), [60, 59]);
   assert.throws(() => g.apply(s, 60), /Illegal dynamic move/);
+});
+
+test('dynamic: a transform that would gift the opponent five is cancelled', () => {
+  const g = new DynamicGame();
+  const base = g.initial();
+  const board = base.board;
+  const at = (r, c) => r * g.cols + c;
+
+  // White owns (0,0..3) and (6,5). The 12th stone triggers the swap, which
+  // moves (0,0..3) to (6,6..9) and would complete a white five in row 6.
+  for (const [r, c] of [[0, 0], [0, 1], [0, 2], [0, 3], [6, 5]]) board[at(r, c)] = WHITE;
+  // Six black stones in the bottom-left corner; none line up to five.
+  for (const [r, c] of [[8, 0], [8, 1], [9, 0], [9, 1], [10, 0], [10, 1]]) board[at(r, c)] = BLACK;
+  const s = { ...base, side: BLACK, moves: 11 };
+
+  const move = at(0, 10);
+  const out = g.apply(s, move);
+
+  assert.equal(out.moves, 12);
+  assert.equal(out.lastTransform.kind, 'cancel');
+  assert.equal(out.lastMove, move);
+  assert.equal(out.winner, 0);
+  assert.equal(out.side, WHITE);
+
+  const expected = board.slice();
+  expected[move] = BLACK;
+  assert.deepEqual([...out.board], [...expected], 'board keeps the pre-swap layout');
+  assert.equal(out.board[at(6, 5)], WHITE, 'white four is not promoted to five');
 });
 
 test('perft: opening branching for the new variants', () => {

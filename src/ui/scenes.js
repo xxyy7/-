@@ -105,7 +105,7 @@ export const SCENES = {
   },
   'movable-mid': {
     mode: 'movable',
-    params: { rows: 15, cols: 15, stock: 20 },
+    params: { rows: 15, cols: 15, stockPct: 10 },
     // Two placements, a two-cell slide each, then two more placements.
     moves: [113, 111, 98, 97, [113, 114], [111, 110], 99, 96],
     select: 99,
