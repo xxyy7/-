@@ -92,4 +92,46 @@ export const SCENES = {
     hoverCell: 52,
     moves: [60, 49, 72, 48, 50, 59, 61, 73, 38, 62, 84, 37, 51],
   },
+  // Black builds a live four along the r=-1 axis and triggers encirclement.
+  'triad-encircle': {
+    mode: 'triad',
+    params: { radius: 5 },
+    moves: [34, 56, 24, 35, 66, 25, 36, 65, 26, 37],
+  },
+  'triad-mid': {
+    mode: 'triad',
+    params: { radius: 5 },
+    moves: [46, 44, 56, 35, 34, 47, 36, 43, 57, 37, 55, 66],
+  },
+  'movable-mid': {
+    mode: 'movable',
+    params: { rows: 15, cols: 15, stock: 20 },
+    // Two placements, a two-cell slide each, then two more placements.
+    moves: [113, 111, 98, 97, [113, 114], [111, 110], 99, 96],
+    select: 99,
+  },
+  'custom-mid': {
+    mode: 'custom',
+    params: { rows: 11, cols: 11, win: 5 },
+    // A fat plus: three full rows and three full columns; diagonals are cut.
+    cells: [
+      4, 5, 6, 15, 16, 17, 26, 27, 28, 37, 38, 39, 44, 45, 46, 47, 48, 49,
+      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
+      67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 81, 82, 83, 92, 93, 94, 103,
+      104, 105, 114, 115, 116,
+    ],
+    moves: [58, 50, 59, 51, 60, 52, 61, 72],
+  },
+  'custom-edit': {
+    mode: 'custom',
+    params: { rows: 11, cols: 11, win: 5 },
+    cells: [
+      4, 5, 6, 15, 16, 17, 26, 27, 28, 37, 38, 39, 44, 45, 46, 47, 48, 49,
+      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
+      67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 81, 82, 83, 92, 93, 94, 103,
+      104, 105, 114, 115, 116,
+    ],
+    editing: true,
+    hoverCell: 0,
+  },
 };

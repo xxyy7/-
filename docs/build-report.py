@@ -22,7 +22,7 @@ COVER = """\
   <div class="cover-top">北京大学 · 2026 年秋季学期</div>
   <div class="course">计算机基础（数据结构与算法）课程大作业</div>
   <h1>五子棋变体实验室</h1>
-  <p class="subtitle">一套引擎，十种棋盘：经典 · 重力 · 旋转 · 堆叠 · 扩张 · 迷雾 · 动态 · 球面 · 六边 · 八边</p>
+  <p class="subtitle">一套引擎，十三种棋盘：经典 · 重力 · 旋转 · 堆叠 · 扩张 · 迷雾 · 动态 · 球面 · 六边 · 八边 · 三足鼎立 · 可移动 · 自定义</p>
   <div class="cover-rule"></div>
   <table class="cover-info">
     <tr><th>姓　　名</th><td>田象屹</td></tr>
@@ -34,7 +34,7 @@ COVER = """\
     <tr><th>复核提交</th><td>main 分支（最新提交见仓库历史）</td></tr>
   </table>
   <div class="cover-note">本作业由作者独立选题、设计与验证；AI 编程助手辅助代码与文档，具体范围见正文第 9、10 节。</div>
-  <div class="cover-foot">2026 年 12 月 8 日</div>
+  <div class="cover-foot">2026 年 12 月 9 日</div>
 </section>
 """
 
@@ -94,9 +94,11 @@ table {
   font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
   font-size: 8.7pt;
   line-height: 1.5;
-  break-inside: avoid;
-  page-break-inside: avoid;
+  break-inside: auto;
+  page-break-inside: auto;
 }
+thead { display: table-header-group; }
+tr { break-inside: avoid; page-break-inside: avoid; }
 th, td { border: 0.6pt solid #dcd4c4; padding: 3.5pt 5pt; vertical-align: top; }
 th { background: #f5efe3; font-weight: 600; text-align: left; white-space: nowrap; }
 tbody tr:nth-child(even) td { background: #fcfaf5; }
@@ -202,6 +204,7 @@ def convert(md: str) -> str:
     out: list[str] = []
     para: list[str] = []
     in_grid = False
+    grid_figs: list[str] = []
     first_figure = True
     list_kind: str | None = None
     list_items: list[str] = []
@@ -234,7 +237,7 @@ def convert(md: str) -> str:
         if stripped == "<!--grid-->":
             flush_para()
             flush_list()
-            out.append('<div class="grid2">')
+            grid_figs = []
             in_grid = True
             i += 1
             continue
@@ -242,7 +245,9 @@ def convert(md: str) -> str:
         if stripped == "<!--/grid-->":
             flush_para()
             flush_list()
-            out.append("</div>")
+            if grid_figs:
+                out.append('<div class="grid2">' + "".join(grid_figs) + "</div>")
+                grid_figs = []
             in_grid = False
             i += 1
             continue
@@ -299,10 +304,17 @@ def convert(md: str) -> str:
             hero = "" if in_grid or not first_figure else " hero"
             first_figure = False
             caption = f"<figcaption>{inline(alt)}</figcaption>" if alt else ""
-            out.append(
+            fig = (
                 f'<figure class="{hero.strip()}"><img src="{html.escape(src)}" alt="{html.escape(alt)}" />'
                 f"{caption}</figure>"
             )
+            if in_grid:
+                grid_figs.append(fig)
+                if len(grid_figs) == 2:
+                    out.append('<div class="grid2">' + "".join(grid_figs) + "</div>")
+                    grid_figs = []
+            else:
+                out.append(fig)
             i += 1
             continue
 

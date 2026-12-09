@@ -77,9 +77,21 @@ export class BoardView {
     if (this.onResize) this.onResize();
   }
 
+  isHexLike() {
+    const t = this.game.type;
+    return t === 'hex' || t === 'triple';
+  }
+
   isIntersection() {
     const t = this.game.type;
-    return t === 'classic' || t === 'grow' || t === 'fog' || t === 'dynamic';
+    return (
+      t === 'classic' ||
+      t === 'grow' ||
+      t === 'fog' ||
+      t === 'dynamic' ||
+      t === 'movable' ||
+      t === 'custom'
+    );
   }
 
   computeGeometry() {
@@ -94,7 +106,7 @@ export class BoardView {
       this.grads = null;
       return;
     }
-    if (g.type === 'hex') {
+    if (this.isHexLike()) {
       let ux = 0;
       let uy = 0;
       for (const { q, r } of g.coordOf) {
@@ -127,7 +139,7 @@ export class BoardView {
 
   centerOf(cell) {
     const g = this.game;
-    if (g.type === 'hex') return this.hexCenter(cell);
+    if (this.isHexLike()) return this.hexCenter(cell);
     const r = Math.floor(cell / g.cols);
     const c = cell % g.cols;
     if (this.isIntersection()) {
@@ -171,7 +183,7 @@ export class BoardView {
     const g = this.game;
     if (!g) return null;
     if (g.type === 'sphere') return this.sphereHitTest(x, y);
-    if (g.type === 'hex') return this.hexHitTest(x, y);
+    if (this.isHexLike()) return this.hexHitTest(x, y);
     const n = g.rows;
     if (this.isIntersection()) {
       const c = Math.round((x - this.originX) / this.cell);
@@ -214,7 +226,12 @@ export class BoardView {
     white.addColorStop(0.5, '#eef0f5');
     white.addColorStop(0.85, '#d3d8e2');
     white.addColorStop(1, '#aab2c2');
-    this.grads = { black, white };
+    const red = ctx.createRadialGradient(-r * 0.36, -r * 0.42, r * 0.12, 0, 0, r * 1.05);
+    red.addColorStop(0, '#ffd9c8');
+    red.addColorStop(0.34, '#f07b63');
+    red.addColorStop(0.76, '#be3733');
+    red.addColorStop(1, '#7a1418');
+    this.grads = { black, white, red };
   }
 
   draw(state, view = {}) {
@@ -231,9 +248,11 @@ export class BoardView {
       this.drawSphere(state, view);
       return;
     }
-    if (g.type === 'hex') this.drawHexCells(state);
-    else if (this.isIntersection()) this.drawClassicGrid(state);
-    else this.drawCells();
+    if (this.isHexLike()) this.drawHexCells(state);
+    else if (this.isIntersection()) {
+      this.drawClassicGrid(state);
+      if (g.type === 'custom') this.drawCustomMask(state, view);
+    } else this.drawCells();
 
     if (state.winLine && state.winLine.length) this.drawWinLine(state.winLine);
 
@@ -245,6 +264,8 @@ export class BoardView {
 
     if (state.winLine && state.winLine.length) this.drawWinRings(state.winLine);
     this.drawLastMarker(state, view);
+    if (g.type === 'triple') this.drawTripleHints(state, view);
+    if (g.type === 'movable') this.drawMovableHints(state, view);
     this.drawHover(state, view);
     if (g.type === 'spin') this.drawSpinHints(state, view);
     if (this.isIntersection()) this.drawCoords();
@@ -555,12 +576,20 @@ export class BoardView {
 
   drawStone(x, y, r, player, alpha = 1) {
     const ctx = this.ctx;
+    const fill =
+      player === BLACK ? this.grads.black : player === 2 ? this.grads.white : this.grads.red;
+    const rim =
+      player === BLACK
+        ? 'rgba(180, 195, 220, 0.18)'
+        : player === 2
+          ? 'rgba(60, 55, 45, 0.4)'
+          : 'rgba(255, 206, 190, 0.35)';
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
-    ctx.fillStyle = player === BLACK ? this.grads.black : this.grads.white;
+    ctx.fillStyle = fill;
     ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
     ctx.shadowBlur = r * 0.55;
     ctx.shadowOffsetY = r * 0.18;
@@ -569,7 +598,7 @@ export class BoardView {
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
     ctx.lineWidth = Math.max(1, r * 0.07);
-    ctx.strokeStyle = player === BLACK ? 'rgba(180, 195, 220, 0.18)' : 'rgba(60, 55, 45, 0.4)';
+    ctx.strokeStyle = rim;
     ctx.stroke();
     ctx.restore();
   }
@@ -742,16 +771,229 @@ export class BoardView {
       ctxDot(this.ctx, top.x, top.y, top.r * 0.16, ACCENT);
       return;
     }
+    if (g.type === 'movable' && state.lastFrom >= 0) {
+      const a = this.centerOf(state.lastFrom);
+      const b = this.centerOf(cell);
+      this.drawArrow(a, b);
+    }
     const { x, y } = this.centerOf(cell);
     ctxDot(this.ctx, x, y, this.radius * 0.16, ACCENT);
+  }
+
+  drawArrow(a, b) {
+    const ctx = this.ctx;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const head = Math.max(6, this.radius * 0.46);
+    const sx = a.x + Math.cos(ang) * this.radius * 0.55;
+    const sy = a.y + Math.sin(ang) * this.radius * 0.55;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(244, 184, 96, 0.78)';
+    ctx.lineWidth = Math.max(1.4, this.radius * 0.12);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - Math.cos(ang - 0.42) * head, b.y - Math.sin(ang - 0.42) * head);
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - Math.cos(ang + 0.42) * head, b.y - Math.sin(ang + 0.42) * head);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Selection ring plus every reachable point for the movable variant. */
+  drawMovableHints(state, view) {
+    if (view.selection == null) return;
+    const ctx = this.ctx;
+    const from = this.centerOf(view.selection);
+    ctx.save();
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = Math.max(2, this.radius * 0.13);
+    ctx.shadowColor = 'rgba(255, 186, 70, 0.8)';
+    ctx.shadowBlur = this.radius * 0.9;
+    ctx.beginPath();
+    ctx.arc(from.x, from.y, this.radius * 1.22, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+
+    for (const cell of view.selectedDests || []) {
+      const { x, y } = this.centerOf(cell);
+      ctx.save();
+      ctx.fillStyle = 'rgba(244, 184, 96, 0.18)';
+      ctx.strokeStyle = 'rgba(244, 184, 96, 0.88)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(x, y, this.radius * 0.36, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    void state;
+  }
+
+  /** Encirclement: ring both completion points and name the defender. */
+  drawTripleHints(state, view) {
+    const enc = state.enc;
+    if (!enc) return;
+    const ctx = this.ctx;
+    const s = this.hexS;
+    for (const end of enc.ends) {
+      const { x, y } = this.hexCenter(end);
+      const blocked = enc.blocked.includes(end);
+      ctx.save();
+      ctx.setLineDash(blocked ? [] : [5, 4]);
+      ctx.lineWidth = Math.max(1.6, s * 0.09);
+      ctx.strokeStyle = blocked ? 'rgba(244, 184, 96, 0.24)' : ACCENT;
+      if (!blocked) {
+        ctx.shadowColor = 'rgba(255, 186, 70, 0.9)';
+        ctx.shadowBlur = s * 0.7;
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, s * 0.66, 0, TAU);
+      ctx.stroke();
+      if (!blocked) {
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(244, 184, 96, 0.92)';
+        ctx.beginPath();
+        ctx.arc(x, y, s * 0.13, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    const label = `合围 · ${this.game.sideName(state.side)}封堵`;
+    const fs = Math.max(10, this.size * 0.024);
+    ctx.save();
+    ctx.font = `600 ${fs}px ${MONO}`;
+    const tw = ctx.measureText(label).width;
+    const padX = fs * 0.7;
+    const padY = fs * 0.45;
+    const bw = tw + padX * 2;
+    const bh = fs + padY * 2;
+    const bx = this.size / 2 - bw / 2;
+    const by = this.size * 0.045;
+    roundRect(ctx, bx, by, bw, bh, bh / 2);
+    ctx.fillStyle = 'rgba(8, 12, 21, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(244, 184, 96, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = ACCENT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, this.size / 2, by + bh / 2 + 0.5);
+    ctx.restore();
+    void view;
+  }
+
+  /**
+   * Punch out the cells the player removed. Playable points keep the normal
+   * wooden intersection look (a small pip, never a filled disc) so they can
+   * never be mistaken for stones; only the holes get dark fills.
+   */
+  drawCustomMask(state, view) {
+    const g = this.game;
+    const ctx = this.ctx;
+    for (let cell = 0; cell < g.cellCount; cell++) {
+      const { x, y } = this.centerOf(cell);
+      ctx.save();
+      if (g.active[cell]) {
+        if (view.editing) {
+          ctx.beginPath();
+          ctx.arc(x, y, this.cell * 0.36, 0, TAU);
+          ctx.strokeStyle = 'rgba(168, 110, 34, 0.34)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(x, y, this.cell * 0.05, 0, TAU);
+        ctx.fillStyle = 'rgba(68, 42, 14, 0.4)';
+        ctx.fill();
+      } else {
+        const r = this.cell * 0.3;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.fillStyle = 'rgba(26, 16, 6, 0.82)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(12, 7, 2, 0.6)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        // A soft top inner shadow sells the "punched hole" reading.
+        ctx.beginPath();
+        ctx.arc(x, y - r * 0.12, r * 0.72, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.lineWidth = r * 0.28;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (!view.editing || view.hoverCell == null) return;
+    const cell = view.hoverCell;
+    if (cell < 0 || cell >= g.cellCount) return;
+    const { x, y } = this.centerOf(cell);
+    const on = !!g.active[cell];
+    ctx.save();
+    ctx.strokeStyle = on ? 'rgba(255, 150, 90, 0.95)' : ACCENT;
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.arc(x, y, this.cell * 0.43, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - this.cell * 0.16, y);
+    ctx.lineTo(x + this.cell * 0.16, y);
+    if (!on) {
+      ctx.moveTo(x, y - this.cell * 0.16);
+      ctx.lineTo(x, y + this.cell * 0.16);
+    }
+    ctx.stroke();
+    ctx.restore();
+    void state;
   }
 
   drawHover(state, view) {
     const g = this.game;
     const ctx = this.ctx;
     if (state.winner !== 0) return;
+    if (view.editing) return; // the custom editor paints its own cursor
     const humanTurn = view.humanTurn !== false;
     if (!humanTurn) return;
+
+    if (g.type === 'movable') {
+      const cell = view.hoverCell;
+      if (cell == null) return;
+      if (state.board[cell] === 0) {
+        const isDest = view.selection != null && (view.selectedDests || []).includes(cell);
+        if (view.selection != null && !isDest) return;
+        if (view.selection == null && state.stock[state.side] <= 0) return;
+        const { x, y } = this.centerOf(cell);
+        this.drawStone(x, y, this.radius, state.side, 0.3);
+      } else if (state.board[cell] === state.side && view.selection == null) {
+        const { x, y } = this.centerOf(cell);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(244, 184, 96, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(x, y, this.radius * 1.2, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+      return;
+    }
+
+    if (g.type === 'custom') {
+      const cell = view.hoverCell;
+      if (cell == null || !g.active[cell] || state.board[cell] !== 0) return;
+      const { x, y } = this.centerOf(cell);
+      this.drawStone(x, y, this.radius, state.side, 0.38);
+      return;
+    }
 
     if (this.isIntersection()) {
       const cell = view.hoverCell;
@@ -791,7 +1033,7 @@ export class BoardView {
       );
       ctx.restore();
       this.drawStone(x, y, this.radius, state.side, 0.4);
-    } else if (g.type === 'hex' || g.type === 'octagon') {
+    } else if (g.type === 'hex' || g.type === 'triple' || g.type === 'octagon') {
       const cell = view.hoverCell;
       if (cell == null || state.board[cell] !== 0) return;
       if (g.valid && !g.valid[cell]) return;
