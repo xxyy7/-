@@ -165,6 +165,48 @@ test('triad: a defender completing five while blocking wins (反杀)', () => {
   ]);
 });
 
+test('triad: a live four formed while blocking does not start a new 合围', () => {
+  const g = new TripleGame({ radius: 5 });
+  // Black's live four is (0,0)(1,0)(2,0)(3,0). White already owns
+  // (4,-1)(4,-2)(4,-3), so blocking at (4,0) makes white a live four of its
+  // own (ends (4,1) and (4,-4)). That must not interrupt the encirclement:
+  // red still blocks (-1,0) and black then resumes with one 势.
+  const s = playCoords(g, [
+    [0, -1],
+    [4, -1],
+    [-5, 5],
+    [0, 0],
+    [4, -2],
+    [-5, 3],
+    [1, 0],
+    [4, -3],
+    [-5, 1],
+    [2, 0],
+    [-4, 5],
+    [5, -5],
+    [3, 0],
+  ]);
+  assert.equal(s.phase, 1);
+  assert.equal(s.side, WHITE);
+  const ends = s.enc.ends.map((c) => g.coordOf[c]).sort((a, b) => a.q - b.q);
+  assert.deepEqual(ends, [{ q: -1, r: 0 }, { q: 4, r: 0 }]);
+
+  const white = g.apply(s, g.indexOf(4, 0));
+  const whiteFour = g.openFourEnds(white.board, g.indexOf(4, 0), WHITE);
+  assert.equal(whiteFour.length, 2, 'the block also creates a live four');
+  assert.equal(white.phase, 1, 'still encircling, no second 合围');
+  assert.equal(white.enc.index, 1);
+  assert.equal(white.side, 3, 'red still gets the second block');
+
+  const red = g.apply(white, g.indexOf(-1, 0));
+  assert.equal(red.phase, 0);
+  assert.equal(red.enc, null);
+  assert.equal(red.winner, 0, 'no accidental five from the extra live four');
+  assert.equal(red.side, BLACK);
+  assert.deepEqual(red.shi, [0, 1, 0, 0], 'black banks one 势');
+});
+
+
 test('triad: 势 places two stones in one turn, and the bonus stone cannot win', () => {
   const g = new TripleGame({ radius: 5 });
   const base = playCoords(g, RUSH_FOUR_TURN);

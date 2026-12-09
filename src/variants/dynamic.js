@@ -158,21 +158,28 @@ export class DynamicGame extends Game {
       if (nextMoves % this.transformEvery === 0) {
         const index = (Math.floor(nextMoves / this.transformEvery) - 1) % this.transforms.length;
         const tr = this.transforms[index];
-        board = this.transform(tr.kind, board);
-        lastMove = tr.map[lastMove];
-        lastTransform = { kind: tr.kind, label: tr.label, index };
+        const moved = this.transform(tr.kind, board);
+        const myWin = findWindowWin(moved, side, this.windows);
+        const oppWin = findWindowWin(moved, 3 - side, this.windows);
 
-        const myWin = findWindowWin(board, side, this.windows);
-        const oppWin = findWindowWin(board, 3 - side, this.windows);
-        if (myWin && oppWin) {
-          winner = DRAW;
-          winLine = myWin;
-        } else if (oppWin) {
-          winner = 3 - side;
-          winLine = oppWin;
-        } else if (myWin) {
-          winner = side;
-          winLine = myWin;
+        if (oppWin && !myWin) {
+          // The transform would hand the opponent a five for free. Cancel it
+          // instead of punishing the player who happened to trigger the cycle.
+          lastTransform = { kind: 'cancel', label: '变形取消（会替对手成五）', index };
+        } else {
+          board = moved;
+          lastMove = tr.map[lastMove];
+          lastTransform = { kind: tr.kind, label: tr.label, index };
+          if (myWin && oppWin) {
+            winner = DRAW;
+            winLine = myWin;
+          } else if (oppWin) {
+            winner = 3 - side;
+            winLine = oppWin;
+          } else if (myWin) {
+            winner = side;
+            winLine = myWin;
+          }
         }
       }
       if (winner === 0 && nextMoves === this.cellCount) winner = DRAW;

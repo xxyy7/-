@@ -714,6 +714,13 @@ export class BoardView {
         if (i === 0) ctx.moveTo(top.x, top.y);
         else ctx.lineTo(top.x, top.y);
       }
+    } else if (g.type === 'octagon') {
+      // Reflected wins bend at a cut corner, so follow every cell.
+      for (let i = 0; i < winLine.length; i++) {
+        const p = this.centerOf(winLine[i]);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
     } else {
       const a = this.centerOf(winLine[0]);
       const b = this.centerOf(winLine[winLine.length - 1]);

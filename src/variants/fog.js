@@ -1,18 +1,24 @@
 import { Game, DRAW } from '../core/game.js';
 import { winAt, virtualWinAt } from '../core/windows.js';
 import { buildNear2 } from '../core/neighbors.js';
+import { hashKey } from '../core/zobrist.js';
 
 /**
  * Fog Gomoku: the board is fully shared, but the human only sees enemy stones
  * within `fogRadius` (Chebyshev) of their own most recent stone. Own stones
- * always stay visible. Moves are allowed anywhere; the AI keeps full board
- * information, which is what makes this a deliberately asymmetric challenge.
+ * always stay visible.
+ *
+ * Fair mode (`fairAI`) makes the AI play under the same fog: before searching,
+ * `aiView()` zeroes enemy stones the AI cannot see and marks their cells as
+ * blocked, so the search neither values nor places on hidden stones. The AI
+ * still sees its own stones and everything inside its own vision radius.
  */
 export class FogGame extends Game {
-  constructor({ rows = 15, cols = 15, win = 5, fogRadius = 2 } = {}) {
+  constructor({ rows = 15, cols = 15, win = 5, fogRadius = 2, fairAI = false } = {}) {
     super({ rows, cols, win, seed: 14000 + rows * 31 + cols });
     this.type = 'fog';
     this.fogRadius = fogRadius;
+    this.fairAI = fairAI;
     this.near2 = buildNear2(rows, cols);
     this.centerCell = Math.floor(rows / 2) * cols + Math.floor(cols / 2);
   }
@@ -35,10 +41,38 @@ export class FogGame extends Game {
   legalMoves(state) {
     const moves = [];
     const board = state.board;
+    const hidden = state.hidden;
     for (let i = 0; i < board.length; i++) {
-      if (board[i] === 0) moves.push(i);
+      if (board[i] !== 0) continue;
+      if (hidden && hidden[i]) continue;
+      moves.push(i);
     }
     return moves;
+  }
+
+  /**
+   * Belief state used by the AI in fair mode. Hidden enemy stones become empty
+   * for evaluation/win checks, while `hidden` keeps their cells unplayable.
+   * `hKey` keeps the transposition table from mixing different belief masks.
+   */
+  aiView(state) {
+    if (!this.fairAI || state.winner) return state;
+    const side = state.side;
+    const board = state.board.slice();
+    const hidden = new Uint8Array(this.cellCount);
+    let hKey = 0x811c9dc5;
+    for (let i = 0; i < board.length; i++) {
+      if (board[i] !== 0 && !this.isVisible(state, side, i)) {
+        hidden[i] = 1;
+        board[i] = 0;
+        hKey = Math.imul(hKey ^ (i + 1), 16777619);
+      }
+    }
+    return { ...state, board, hidden, hKey: hKey >>> 0 };
+  }
+
+  key(state) {
+    return hashKey((state.h1 ^ (state.hKey || 0)) >>> 0, state.h2);
   }
 
   aiMoves(state) {
@@ -47,8 +81,10 @@ export class FogGame extends Game {
     }
     const moves = [];
     const board = state.board;
+    const hidden = state.hidden;
     for (let i = 0; i < board.length; i++) {
       if (board[i] !== 0) continue;
+      if (hidden && hidden[i]) continue;
       const near = this.near2[i];
       for (let j = 0; j < near.length; j++) {
         if (board[near[j]] !== 0) {
@@ -83,7 +119,13 @@ export class FogGame extends Game {
   }
 
   apply(state, move) {
-    if (!Number.isInteger(move) || move < 0 || move >= this.cellCount || state.board[move] !== 0) {
+    if (
+      !Number.isInteger(move) ||
+      move < 0 ||
+      move >= this.cellCount ||
+      state.board[move] !== 0 ||
+      (state.hidden && state.hidden[move])
+    ) {
       throw new Error(`Illegal fog move: ${move}`);
     }
     const side = state.side;
@@ -108,6 +150,8 @@ export class FogGame extends Game {
       lastMove: move,
       lastB: side === 1 ? move : state.lastB,
       lastW: side === 2 ? move : state.lastW,
+      hidden: state.hidden,
+      hKey: state.hKey,
       h1,
       h2,
     };

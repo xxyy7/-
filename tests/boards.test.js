@@ -207,6 +207,32 @@ test('octagon: windows never leave the octagon', () => {
   assert.throws(() => g.apply(s, 4), /Illegal octagon move/);
 });
 
+test('octagon: a line reflects off a chamfer and can win as a bent five', () => {
+  const g = new OctagonGame({ size: 11, cut: 2, win: 5 });
+  // (0,5)(0,6)(0,7)(0,8) runs into the removed top-right corner, mirrors
+  // downward at the chamfer and continues at (1,8).
+  const line = [
+    [0, 5],
+    [0, 6],
+    [0, 7],
+    [0, 8],
+    [1, 8],
+  ].map(([r, c]) => r * g.cols + c);
+  assert.ok(g.windows.some((w) => w.length === 5 && w.every((cell, i) => cell === line[i])));
+
+  const s = play(g, g.initial(), [
+    line[0], 10 * 11 + 5,
+    line[1], 10 * 11 + 6,
+    line[2], 10 * 11 + 7,
+    line[3], 10 * 11 + 8,
+    line[4],
+  ]);
+  assert.equal(s.winner, BLACK);
+  assert.equal(s.winLine.length, 5);
+  assert.deepEqual(s.winLine.slice().sort((a, b) => a - b), line.slice().sort((a, b) => a - b));
+  assert.notEqual(Math.floor(s.winLine[0] / 11), Math.floor(s.winLine[4] / 11), 'the five bends');
+});
+
 test('parameters: rectangular boards keep rows and cols independent', () => {
   const classic = new ClassicGame({ rows: 9, cols: 15, win: 5 });
   assert.equal(classic.cellCount, 135);
