@@ -836,7 +836,27 @@ export class BoardView {
   /** Encirclement: ring both completion points and name the defender. */
   drawTripleHints(state, view) {
     const enc = state.enc;
-    if (!enc) return;
+    if (!enc) {
+      // Before the first stone, mark the ring around the centre: black must
+      // open there (the centre itself is not a legal first move).
+      if (state.moves === 0) {
+        const ctx = this.ctx;
+        const s = this.hexS;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = Math.max(1.4, s * 0.08);
+        ctx.strokeStyle = 'rgba(244, 184, 96, 0.55)';
+        for (const cell of this.game.ring) {
+          const { x, y } = this.hexCenter(cell);
+          ctx.beginPath();
+          ctx.arc(x, y, s * 0.52, 0, TAU);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      void view;
+      return;
+    }
     const ctx = this.ctx;
     const s = this.hexS;
     for (const end of enc.ends) {

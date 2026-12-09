@@ -1042,15 +1042,26 @@ export class App {
       return;
     }
 
-    if (g.type === 'triad') {
+    if (g.type === 'triple') {
       if (hit.kind !== 'cell') return;
       if (state.phase === 1) {
         const enc = state.enc;
-        if (!enc || !enc.ends.includes(hit.cell) || enc.blocked.includes(hit.cell)) return;
+        if (!enc || !enc.ends.includes(hit.cell) || enc.blocked.includes(hit.cell)) {
+          this.flashHint('合围时只能封堵高亮的两个完成点');
+          return;
+        }
         this.commitMove(hit.cell, false);
         return;
       }
+      if (state.moves === 0 && !g.ring.includes(hit.cell)) {
+        this.flashHint('黑方首手必须落在天元周围的一圈');
+        return;
+      }
       if (state.board[hit.cell] !== 0) return;
+      if (state.extra && g.wouldWin(state.board, hit.cell, state.side)) {
+        this.flashHint('「势」的额外棋子不能直接连五');
+        return;
+      }
       this.commitMove(hit.cell, false);
       return;
     }
@@ -1199,7 +1210,7 @@ export class App {
     this.selectedCell = null;
 
     let tag = '';
-    if (this.game.type === 'triad') {
+    if (this.game.type === 'triple') {
       if (move === SHI_MOVE) tag = '势';
       else if (state.phase === 1) tag = next.winner === mover ? '反杀' : '合围';
     }
