@@ -1183,11 +1183,24 @@ export class App {
   }
 
   useShi() {
-    if (this.mode !== 'triad' || !this.isHumanTurn() || this.aiThinking || this.anim) return;
-    const state = this.state;
-    if (state.phase !== 0 || state.left !== 1 || state.shi[state.humanColor] !== 1) return;
-    if (state.moves === 0) return;
+    if (!this.canUseShi()) return;
     this.commitMove(SHI_MOVE, false);
+  }
+
+  /** 用势 requires a token, a fresh turn, and no AI/animation in flight. */
+  canUseShi() {
+    const state = this.state;
+    return (
+      this.mode === 'triad' &&
+      !state.winner &&
+      state.phase === 0 &&
+      state.left === 1 &&
+      state.moves > 0 &&
+      state.shi[state.side] === 1 &&
+      this.isHumanTurn() &&
+      !this.aiThinking &&
+      !this.anim
+    );
   }
 
   tryRotate(quad, dir) {
@@ -1412,15 +1425,7 @@ export class App {
     this.els.editBoard.classList.toggle('hidden', this.mode !== 'custom');
     this.els.editBoard.disabled = editing;
     this.els.useShi.classList.toggle('hidden', !isTriad);
-    const shiReady =
-      isTriad &&
-      !state.winner &&
-      state.phase === 0 &&
-      state.left === 1 &&
-      state.moves > 0 &&
-      state.shi[state.side] === 1 &&
-      this.isHumanTurn();
-    this.els.useShi.disabled = !shiReady;
+    this.els.useShi.disabled = !this.canUseShi();
 
     if (this.els.keyHelp) {
       if (this.mode === 'spin') {
@@ -1486,7 +1491,7 @@ export class App {
         hint = `合围！${g.sideName(state.side)} 封住完成点（还剩 ${left} 处），落子后轮到下一位防守方`;
       } else if (state.extra) {
         hint = '用势：先落奖励子（不能直接连五），再落常规一子';
-      } else if (shiReady) {
+      } else if (this.canUseShi()) {
         hint = `${g.sideName(state.side)}有 1 点势：可点「用势」本回合落两子`;
       } else {
         hint = '单活四必被合围，需要双活四或活四加冲四才能取胜';
