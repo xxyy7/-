@@ -37,6 +37,26 @@ const LIVE_FOUR = [
   [3, 0],
 ];
 
+// Black owns (0,0)(1,0)(2,0)(3,0); white at (-1,0) blocks one end and (4,0)
+// is still open. Black to move: a rush four that wins only at (4,0).
+const RUSH_FOUR_TURN = [
+  [0, -1],
+  [-1, 0],
+  [-5, 5],
+  [0, 0],
+  [-4, 5],
+  [5, -5],
+  [1, 0],
+  [-3, 5],
+  [4, -5],
+  [2, 0],
+  [-2, 5],
+  [3, -5],
+  [3, 0],
+  [0, 4],
+  [2, -5],
+];
+
 test('triad: the first black stone must sit on the ring around the centre', () => {
   const g = new TripleGame({ radius: 5 });
   const opening = g.legalMoves(g.initial());
@@ -147,24 +167,7 @@ test('triad: a defender completing five while blocking wins (反杀)', () => {
 
 test('triad: 势 places two stones in one turn, and the bonus stone cannot win', () => {
   const g = new TripleGame({ radius: 5 });
-  // Position with black to move and a rush four whose only open end is (4,0).
-  const base = playCoords(g, [
-    [0, -1],
-    [-1, 0],
-    [-5, 5],
-    [0, 0],
-    [-4, 5],
-    [5, -5],
-    [1, 0],
-    [-3, 5],
-    [4, -5],
-    [2, 0],
-    [-2, 5],
-    [3, -5],
-    [3, 0],
-    [0, 4],
-    [2, -5],
-  ]);
+  const base = playCoords(g, RUSH_FOUR_TURN);
   assert.equal(base.side, BLACK);
 
   const armed = { ...base, shi: [0, 1, 0, 0] };
@@ -189,6 +192,27 @@ test('triad: 势 places two stones in one turn, and the bonus stone cannot win',
   assert.equal(afterNormal.winner, 0);
 });
 
+test('triad: the second stone of a 势 turn may complete five', () => {
+  const g = new TripleGame({ radius: 5 });
+  const base = playCoords(g, RUSH_FOUR_TURN);
+  const armed = { ...base, shi: [0, 1, 0, 0] };
+
+  const boosted = g.apply(armed, SHI_MOVE);
+  // 势 is spent once: the second SHI_MOVE would be a third stone.
+  assert.throws(() => g.apply(boosted, SHI_MOVE), /势 is not available/);
+
+  // The bonus stone is parked away from the winning point, then the normal
+  // stone of the same turn closes the rush four at (4,0).
+  const afterBonus = g.apply(boosted, g.indexOf(-5, 4));
+  const winCell = g.indexOf(4, 0);
+  assert.ok(g.legalMoves(afterBonus).includes(winCell));
+
+  const won = g.apply(afterBonus, winCell);
+  assert.equal(won.winner, BLACK);
+  assert.equal(won.side, WHITE);
+  assert.equal(won.moves, base.moves + 2);
+});
+
 test('triad: 势 cannot be used without a token or before the first stone', () => {
   const g = new TripleGame({ radius: 5 });
   assert.throws(() => g.apply(g.initial(), SHI_MOVE), /势 is not available/);
@@ -196,23 +220,7 @@ test('triad: 势 cannot be used without a token or before the first stone', () =
 
 test('triad: the three-player search takes an immediate five', () => {
   const g = new TripleGame({ radius: 5 });
-  const s = playCoords(g, [
-    [0, -1],
-    [-1, 0],
-    [-5, 5],
-    [0, 0],
-    [-4, 5],
-    [5, -5],
-    [1, 0],
-    [-3, 5],
-    [4, -5],
-    [2, 0],
-    [-2, 5],
-    [3, -5],
-    [3, 0],
-    [0, 4],
-    [2, -5],
-  ]);
+  const s = playCoords(g, RUSH_FOUR_TURN);
   const res = new TripleSearcher(g).search(s, { maxDepth: 2, timeMs: 800 });
   assert.equal(res.move, g.indexOf(4, 0));
   assert.ok(res.scores[BLACK] > 1e8);
