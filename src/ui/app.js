@@ -125,7 +125,7 @@ const MODES = {
   triad: {
     label: '三足鼎立',
     en: 'TRIAD',
-    board: '半径 4–6',
+    board: '半径 4–7',
     tag: '三人对局',
     blurb: '三人轮流落子，单活四必被合围',
     rules: '',
@@ -215,7 +215,7 @@ const PARAM_SPECS = {
     { key: 'cut', label: '切角', options: [1, 2, 3, 4], fmt: (v) => `${v} 格` },
     { key: 'win', label: '连子', options: [4, 5, 6], fmt: (v) => `${v} 子` },
   ],
-  triad: [{ key: 'radius', label: '半径', options: range(4, 6), fmt: (v) => `N=${v}` }],
+  triad: [{ key: 'radius', label: '半径', options: range(4, 7), fmt: (v) => `N=${v}` }],
   movable: [
     { key: 'rows', label: '行数', options: range(9, 19, 2), fmt: (v) => `${v} 行` },
     { key: 'cols', label: '列数', options: range(9, 19, 2), fmt: (v) => `${v} 列` },

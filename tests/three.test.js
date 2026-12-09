@@ -227,7 +227,7 @@ test('triad: the three-player search takes an immediate five', () => {
 });
 
 test('triad: hex windows and ring scale with the radius', () => {
-  for (const radius of [4, 5, 6]) {
+  for (const radius of [4, 5, 6, 7]) {
     const g = new TripleGame({ radius });
     assert.equal(g.cellCount, 3 * radius * (radius + 1) + 1);
     assert.equal(g.ring.length, 6);

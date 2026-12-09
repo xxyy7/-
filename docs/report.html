@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>五子棋变体实验室 · 课程大作业报告</title>
+<style>@page { size: A4; margin: 16mm 15mm 15mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  color: #1c2129;
+  font: 10.5pt/1.72 "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+}
+a { color: #8a5a12; text-decoration: none; border-bottom: 0.5pt solid #cfa76b; }
+p { margin: 0 0 7pt; text-align: justify; orphans: 3; widows: 3; }
+h1, h2, h3 { font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif; }
+h2 {
+  font-size: 15pt;
+  line-height: 1.35;
+  margin: 17pt 0 8pt;
+  padding-left: 9pt;
+  border-left: 4pt solid #c08a35;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h3 {
+  font-size: 11.5pt;
+  margin: 11pt 0 5pt;
+  color: #2a2f38;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+strong { color: #14181e; }
+code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 9.3pt;
+  background: #f4f1e8;
+  padding: 0 2.5pt;
+  border-radius: 2pt;
+}
+pre {
+  background: #f8f6ef;
+  border: 0.6pt solid #e0d9c9;
+  border-left: 3pt solid #c08a35;
+  padding: 7pt 9pt;
+  margin: 6pt 0 10pt;
+  font-size: 8.7pt;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6pt 0 10pt;
+  font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 8.7pt;
+  line-height: 1.5;
+  break-inside: auto;
+  page-break-inside: auto;
+}
+thead { display: table-header-group; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+th, td { border: 0.6pt solid #dcd4c4; padding: 3.5pt 5pt; vertical-align: top; }
+th { background: #f5efe3; font-weight: 600; text-align: left; white-space: nowrap; }
+tbody tr:nth-child(even) td { background: #fcfaf5; }
+figure { margin: 8pt 0 10pt; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+figure img { width: 100%; border: 0.6pt solid #e3dccd; border-radius: 3pt; display: block; }
+figcaption { font-size: 8.8pt; color: #5d6470; margin-top: 3pt; }
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+  margin: 8pt 0 10pt;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.grid2 figure { margin: 0; }
+.grid2 figcaption { font-size: 8.3pt; }
+blockquote {
+  margin: 8pt 0 10pt;
+  padding: 6pt 9pt;
+  border-left: 2pt solid #d8c9a8;
+  background: #faf8f1;
+  color: #454b55;
+  font-size: 9.4pt;
+}
+hr { border: 0; border-top: 0.6pt solid #e6dfd0; margin: 10pt 0; }
+.cover { height: 258mm; display: flex; flex-direction: column; page-break-after: always; }
+.cover-top {
+  font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 9.5pt;
+  letter-spacing: 0.16em;
+  color: #8a6a33;
+}
+.cover .course { font-size: 11pt; color: #3c434e; margin-top: 7pt; }
+.cover h1 { font-size: 30pt; letter-spacing: 0.03em; margin: 38mm 0 0; color: #171b22; }
+.cover .subtitle { font-size: 13pt; color: #5b6470; margin-top: 6pt; }
+.cover-rule {
+  width: 48mm;
+  height: 3.5pt;
+  margin: 10mm 0 2mm;
+  background: linear-gradient(90deg, #c08a35, #e6c68c);
+}
+.cover-info {
+  width: 122mm;
+  border-collapse: collapse;
+  margin: 8mm 0 0;
+  font-size: 10.5pt;
+}
+.cover-info th {
+  width: 22mm;
+  padding: 5pt 0;
+  border: 0;
+  background: none;
+  color: #7a6a52;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+.cover-info td { padding: 5pt 0; border: 0; color: #20242b; }
+.cover-info tr td, .cover-info tr th { background: transparent !important; }
+.cover-info a { border: none; }
+.cover-note {
+  margin-top: 14mm;
+  padding: 5pt 8pt;
+  border-left: 2.5pt solid #c08a35;
+  background: #faf7ef;
+  color: #5a5245;
+  font-size: 9pt;
+  line-height: 1.6;
+}
+.cover-foot { margin-top: auto; font-size: 10pt; color: #6a7280; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <div class="cover-top">北京大学 · 2026 年秋季学期</div>
+  <div class="course">计算机基础（数据结构与算法）课程大作业</div>
+  <h1>五子棋变体实验室</h1>
+  <p class="subtitle">一套引擎，十三种棋盘：经典 · 重力 · 旋转 · 堆叠 · 扩张 · 迷雾 · 动态 · 球面 · 六边 · 八边 · 三足鼎立 · 可移动 · 自定义</p>
+  <div class="cover-rule"></div>
+  <table class="cover-info">
+    <tr><th>姓　　名</th><td>田象屹</td></tr>
+    <tr><th>院　　系</th><td>物理学院</td></tr>
+    <tr><th>学　　号</th><td>2600011576</td></tr>
+    <tr><th>任课教师</th><td>严洪飞</td></tr>
+    <tr><th>项目名称</th><td>五子棋变体实验室（Gomoku Variant Lab）</td></tr>
+    <tr><th>项目地址</th><td><a href="https://github.com/xxyy7/-">https://github.com/xxyy7/-</a></td></tr>
+    <tr><th>复核提交</th><td>main 分支（最新提交见仓库历史）</td></tr>
+  </table>
+  <div class="cover-note">本作业由作者独立选题、设计与验证；AI 编程助手辅助代码与文档，具体范围见正文第 9、10 节。</div>
+  <div class="cover-foot">2026 年 12 月 9 日</div>
+</section>
+
+<h2>摘要</h2>
+<p>本项目把十三种五子棋玩法——经典、重力、旋转（Pentago 式）、堆叠、扩张、迷雾、动态、球面、六边、八边，以及三人制衡的三足鼎立、可落子也可走子的可移动五子棋、先画棋盘再开局的自定义棋盘——放进同一个浏览器程序，十三套规则共享同一套状态表示、胜负判定、哈希与 AI 搜索代码，只在“规则插件”层实现差异。程序提供人机对战（三档难度）、双人对战、悔棋、落子预览、胜负高亮，以及旋转与下落动画、堆叠/迷雾/变形视觉效果，所有模式都可以在界面上即时调整行数、列数、连子数与特色参数，经典/重力/堆叠/迷雾/八边/可移动还支持非正方形棋盘；并用 80 个自动化测试、perft 与独立朴素实现的交叉对拍、可复现的基准脚本和 19 个脚本化截图场景来验证正确性。项目的重点不是做出一个更强的五子棋引擎，而是演示“同一抽象接口 + 不同规则实现”如何让数据结构、搜索与验证代码被最大化复用，并定量展示规则与棋盘拓扑变化对博弈树规模的影响。十种原创玩法分别覆盖状态分层、动态合法区域、信息隐藏、坐标变换、循环经度、轴向坐标、切角边界、多人制衡、走子动作与可绘制棋盘等建模难点。</p>
+<p><strong>关键词</strong>：五子棋；游戏变体；负极大值搜索；Alpha-Beta 剪枝；Zobrist 哈希；置换表；perft</p>
+<h2>1 需求与选题动机</h2>
+<p>五子棋规则简单、局面直观，几乎每个人都会下，非常适合作为“同一种抽象 + 多种规则”的实验载体：棋盘、行棋方、胜负判定这些概念在十三种玩法中高度一致，变化的只是“一步棋做什么”。对玩家而言，十三种模式可以随时切换、对比手感；对算法实验者而言，可以在同一套搜索代码下观察分支因子与搜索深度的差别。</p>
+<p>如果只是重写一款完整五子棋，作品很容易与网络上大量现成实现雷同，也难以体现课程中的建模与验证。因此本项目选择“变体组合”作为切入点：用规则变化承载状态建模、搜索、哈希与测试，而不是靠界面堆料。三种基础玩法借鉴公开机制，另外十种（堆叠、扩张、迷雾、动态、球面、六边、八边、三足鼎立、可移动、自定义）为本项目原创设计，确保玩法组合与实现均非复刻。</p>
+<p>新增的三种玩法刻意跳出“两人轮流把棋子放到空点”的框架：三足鼎立把博弈从二人零和推广到三人制衡，合围机制相当于在规则层内置了一次“必须应手”的强制防守；可移动五子棋让棋子成为可重复使用的资源，合法着法同时包含“放”与“走”；自定义棋盘把棋盘形状本身交给玩家，在开局前先画出可落子区域。三者分别考验多人搜索、走子状态与动态棋盘掩码，也再次检验统一接口的适应能力。</p>
+<p>目标清单：</p>
+<ul><li>十三种模式可在同一程序中自由切换，棋盘尺寸、连子数与特色参数可即时调整；</li><li>人机对战（入门 / 普通 / 困难）与双人对战，支持悔棋；三人模式由最大 n 搜索驱动；</li><li>规则提示清晰，旋转模式的两步操作、扩张与变形的倒计时、合围的强制应手、可移动的选子与落点提示都可发现、可撤销；</li><li>关键规则有自动化测试覆盖，包含边界与异常情形；</li><li>所有基准数字与截图可复现，仓库可评阅。</li></ul>
+<h2>2 玩法与规则设计</h2>
+<table><thead><tr><th>模式</th><th>棋盘（默认，可调范围）</th><th>核心规则</th><th>玩法来源</th></tr></thead><tbody><tr><td>经典 CLASSIC</td><td>15×15（行/列各 7–21）</td><td>黑先，横、竖、斜任意方向连成 4–6 子获胜，无禁手</td><td>自由规则五子棋</td></tr><tr><td>重力 GRAVITY</td><td>7×7（行/列各 6–14）</td><td>每回合选一列，棋子落到该列最低空格，五连获胜，填满判和</td><td>借鉴 Connect Four</td></tr><tr><td>旋转 SPIN</td><td>6×6（6 / 8 / 10，旋转间隔 1–4）</td><td>每回合先落一子，再按间隔把任一含棋子的象限旋转 90°</td><td>借鉴 Pentago</td></tr><tr><td>堆叠 STACK</td><td>9×9（行/列各 7–13，2–4 层）</td><td>棋子可叠 2–4 层，可压在对方棋子上；只有顶端颜色参与连五</td><td>原创</td></tr><tr><td>扩张 GROW</td><td>7 → 15（起始 5–11、上限 11–19）</td><td>开局 7×7，每落 3–12 子向外扩张一圈</td><td>原创</td></tr><tr><td>迷雾 FOG</td><td>15×15（行/列各 9–19）</td><td>己方棋子始终可见，敌子仅在最近落点 1–4 格内显示</td><td>原创</td></tr><tr><td>动态 MORPH</td><td>11×11（7–15 奇数阶）</td><td>每落 2–10 子，棋盘按旋转、平移、区域交换循环变形</td><td>原创</td></tr><tr><td>球面 SPHERE</td><td>7×14（纬 5–12、经 8–24）</td><td>经纬网格卷成可旋转的球，经度首尾相接；南北极点可落子，并接竖直、对称经线与斜向连线</td><td>原创（拓扑变体）</td></tr><tr><td>六边 HEX</td><td>N=4（3–7）</td><td>正六边形棋盘，六个方向连线，共 3N(N+1)+1 个格点</td><td>原创（棋盘形状变体）</td></tr><tr><td>八边 OCTAGON</td><td>11×11（行/列各 9–15，切角 1–4）</td><td>方形棋盘切去四角，只能落在八边形区域内，横竖斜五连</td><td>原创（棋盘形状变体）</td></tr><tr><td>三足鼎立 TRIAD</td><td>六边形 N=5（半径 4–7）</td><td>黑→白→红三人轮流落子；单活四被另外两方各堵一端，被围者得 1 点「势」，可一回合落两子；双威胁才能赢</td><td>原创（三人博弈变体）</td></tr><tr><td>可移动 MOVABLE</td><td>15×15（行/列各 9–19，每人 16–24 子）</td><td>每回合可落一子，或把己方一子沿八方向平移 1–2 格（不能跳子、不能吃子）；移动成五也获胜</td><td>原创（走子变体）</td></tr><tr><td>自定义 CUSTOM</td><td>11×11（行/列各 9–15，连 4–5 子）</td><td>先在格纸上点出可落子区域，再开始对局；只有画出的点合法，空缺会截断连线</td><td>原创（可编辑棋盘）</td></tr></tbody></table>
+<p>十三种模式下，经典/重力/旋转/堆叠/扩张/迷雾/动态/球面/六边/八边/可移动/自定义为两人对局，黑方先行，人机模式中玩家执黑；三足鼎立为黑→白→红三人对局，人机模式下玩家执黑，两名 AI 各执一色。重力模式的“选列—下落”让棋盘天然形成堆叠结构；旋转模式把棋盘切成四个象限（默认 6×6 时每块 3×3），落子与旋转共同改变局面。所有模式都在左侧醒目的“棋盘参数”面板中提供滑杆：拖动时数值实时更新，松手后重新构造规则对象并刷新规则说明、状态栏与落子记录。经典/重力/堆叠/迷雾/八边/可移动允许行数与列数分别设置，形成矩形棋盘；旋转（需四象限）、动态（需等距变换）、扩张（按同心圈扩张）、六边、球面与三足鼎立保持各自的几何约束，自定义则由玩家画出的形状决定。</p>
+<h3>2.1 旋转的四条边界规则</h3>
+<p>旋转玩法在公开资料中的细节并不统一，本项目明确并测试了四条边界规则：</p>
+<ol><li><strong>落子直接成五时跳过旋转</strong>，立即获胜。否则会出现“已经赢了却被迫旋转、把五连转散”的荒诞局面。</li><li><strong>只能旋转旋转后仍含至少一枚棋子的象限</strong>。空象限旋转没有意义，禁掉可以减少无意义的着法。</li><li><strong>旋转后双方同时成五判和</strong>。双方都完成了五连，没有理由单方面获胜。</li><li><strong>旋转只让对手成五，则对手获胜</strong>。即不能靠旋转“送”自己赢，旋转是一把双刃剑。</li></ol>
+<h3>2.2 堆叠：状态从平面变为分层</h3>
+<p>9×9 棋盘，每格最多叠 3 层。每回合可落在空格，也可落在对方（或自己）已有棋子上。只有最顶端的颜色参与胜负判定：压住对方棋子可以拆断其连线，重新夺回顶端也能恢复连线。所有格子都叠满 3 层且无人五连时判和。</p>
+<p>这个规则把“棋盘状态”从二维颜色数组扩展为“每格高度 + 逐层颜色栈”。实现上同时维护 <code>board</code>（顶端颜色，供胜负判定与评估使用）、<code>heights</code> 与 <code>stacks</code>（逐层颜色，供绘制与哈希使用），三者必须严格同步。</p>
+<h3>2.3 扩张：合法区域随回合增长</h3>
+<p>开局只开放中央 7×7，每落满 8 子向外扩张一圈（9×9、11×11……）。起始区可在 5×5–11×11 之间选，间隔可在 3–12 子之间调，上限可在 11×11–19×19 之间调（默认 15×15）。只能在当前开放区域内落子；扩张只增加可用格子，不移动已有棋子。达到上限且全盘填满、无人五连时判和。</p>
+<p>合法区域大小由落子数唯一决定：<code>size = min(maxSize, startSize + 2 × ⌊moves / growEvery⌋)</code>。因此不需要额外状态，搜索、命中测试与绘制都能从 <code>moves</code> 直接推出边界。</p>
+<h3>2.4 迷雾：信息可见性成为规则</h3>
+<p>15×15 棋盘，己方棋子始终可见；对方棋子只有在本方最近一次落子的切比雪夫距离 2 以内（5×5 视野）才显示，其余隐藏在迷雾中。落子本身不受视野限制；终局揭晓全盘。</p>
+<p>为让现成搜索直接可用，AI 拥有完整棋盘信息，这是一个<strong>明示的不对称设定</strong>，不宣称公平竞技；界面与 README 均注明。可见性只影响绘制，不影响规则与胜负。</p>
+<h3>2.5 动态：棋盘本身会变形</h3>
+<p>11×11 棋盘，每落 4 子触发一次变形（间隔可在 2–10 子之间调），三种变形循环执行：</p>
+<ol><li>顺时针旋转 90°：<code>(r, c) → (c, n-1-r)</code>；</li><li>环形平移：所有棋子向右下移动一格，越界者从对侧回来；</li><li>对角区域交换：左上与右下两个 5×5 区域互换，中央十字保持不动。</li></ol>
+<p>第三种变形不是等距变换，可能把原本不相连的棋子拼成五连。变形后立即判定：仅一方成五则该方获胜，双方同时成五判和；落子本身直接成五时跳过变形。最后一步标记会跟随棋子映射到新位置。</p>
+<h3>2.6 球面：把经度卷成循环，并补上两个极点</h3>
+<p>球面棋盘在规则上不是任意多面体，而是一个“纬度有界、经度循环”的圆柱网格：默认 7 条纬线、14 条经线，沿纬线可以一直绕回起点，沿经线与两条斜向到纬线边缘为止。这样既保留了“绕球一周”的拓扑直觉，又能让窗口、Zobrist 与搜索完全复用二维数组实现。渲染时再通过正交投影把网格画到可拖拽旋转的球体上，拖动改变偏航角与俯仰角，只有正面（投影深度大于阈值）的格点可以点击。</p>
+<p>南北两极各补充一个<strong>极点格</strong>，与相邻的那一圈纬线上的每个格点都相连。因此极点不是单条经线的端点，而是一个“枢纽”：竖直的经线与两条斜向的线，只要走到顶/底纬线，就可以继续接到已占据的极点，凑满连子。判定时 <code>北极 + 同一列前 4 格</code>、<code>同一列末 4 格 + 南极</code> 都算五连，沿两条斜向从极点出发的 <code>北极 + a + b + c + d</code> 同理；普通格子的经线或斜线在触到顶/底纬线时，也会把已占据的极点接上。</p>
+<p>球面上的经线只是大圆的一半，经度相差半圈的另一条经线才是它的另一半。因此游戏进一步允许“对称经线”跨过极点接成一线：北极一侧某列的 2 子、极点、对侧列的 2 子合起来就是 5 连（拆分可以是 2+2、3+1 等任意组合，南极同理）。实现上，<code>meridianRun</code> 从极点相邻纬线向赤道方向统计连续同色子，<code>poleRun</code>、<code>poleLine</code>、<code>wouldWin</code> 与 <code>lineAt</code> 都把一对对跖经线（<code>c</code> 与 <code>c + cols/2</code>）的行程相加，并在窗口表中补充跨极点的对称窗口，使评估与搜索也能主动利用这条通道。这些规则由 <code>boards.test.js</code> 中的“极点沿斜向参与五连”与“对称经线跨极点成五”用例单独覆盖。</p>
+<h3>2.7 六边：轴向坐标与三轴窗口</h3>
+<p>半径 <code>N</code> 的正六边形棋盘共有 <code>3N(N+1)+1</code> 个格点，使用轴向坐标 <code>(q, r)</code>，合法条件为 <code>|q|, |r|, |q+r| ≤ N</code>。六个方向中只存三个轴 <code>(1,0)、(0,1)、(1,-1)</code>，另外三个是反向；所有长度 <code>win</code> 的窗口在构造时枚举，胜负判定与评估直接复用同一套窗口计数。候选邻域按六边形距离 ≤ 2 生成，避免在边角产生越界着法。</p>
+<h3>2.8 八边：切角与有效格掩码</h3>
+<p>把 <code>rows × cols</code> 方形棋盘的四个角各切去 <code>cut × cut</code>（1–4）的小方块，得到八边形可落子区域；行/列可各自在 9–15 之间调整。四角格子在 <code>valid</code> 数组中标记为不可用，合法着法、AI 候选、绘制、命中测试与窗口生成统一过滤；窗口只有在全部格子都有效时才保留，因此不会出现跨越切角的“假连线”。</p>
+<h3>2.9 三足鼎立：三人制衡与“合围”</h3>
+<p>三足鼎立把二人零和博弈推广为三人对局：黑→白→红依次落子，黑方第一子必须落在中心格周围的 6 个邻点上（不能直接占中心）。六边形棋盘默认半径 5（可调 4–7），共有 <code>3N(N+1)+1</code> 个格点，六方向连五获胜。</p>
+<p>核心机制是<strong>合围</strong>：若某一步形成了“活四”（四个连续同色子且两端都为空），另外两方立即依次各堵住一个成五点，被围者不能在这一步直接成五。实现上把局面置为 <code>phase = 1</code>，<code>enc</code> 记录进攻方、两个成五端点、两名防守方与已堵端点；<code>legalMoves</code> 在合围阶段只返回尚未被封堵的端点，防守方别无选择。若防守方在堵口时自己连成五，则<strong>反杀</strong>获胜；两端都被堵住后，被围者获得 1 点「势」（每人至多 1 点），回合交还给被围者。</p>
+<p>「势」是一种可储存的额外行动：轮到持有者且 <code>left === 1</code> 时，<code>SHI_MOVE</code> 进入合法着法；使用后本回合先落一子（<code>left = 2</code>），再落一子，但<strong>奖励子不能直接连五</strong>，只能作为铺垫。因此单活四几乎无法直接取胜，真正的胜机是双活四、活四加冲四这类“防守方堵不过来”的双威胁；冲四（一端被堵的四）不触发合围。三人局面没有零和关系，搜索改用下一节的最大 n 搜索。</p>
+<h3>2.10 可移动：棋子成为可重复使用的资源</h3>
+<p>可移动五子棋在 15×15 棋盘上进行（行/列各 9–19 可调），双方各有一份棋子库存（默认 20，可调 16–24）。每回合二选一：</p>
+<ol><li><strong>落子</strong>：从库存取一枚放到空点，库存减一；黑方第一手不能下在天元。</li><li><strong>走子</strong>：把自己一枚棋子沿八个方向平移 1–2 格，路径必须全空（不能跳子、不能吃子），落点必须为空。</li></ol>
+<p>落子或走子之后只要形成连五都立即获胜。库存耗尽后只能走子。为防无限循环，规则额外规定：刚移动过的棋子在<strong>下一个己方回合</strong>被冻结、不能再动（这同时排除了“原路退回”）；同一局面（棋盘 + 行棋方）第三次出现判和；连续 60 个半回合（30 回合）没有落子也判和。</p>
+<p>这个变体把“棋盘状态”从只增不减改为可迁移：状态里新增 <code>lastFrom</code>、<code>frozen[3]</code>、<code>stock[3]</code>、<code>noPlace</code> 与重复局面链 <code>rep</code>。走子一步同时改变两个格子，Zobrist 哈希仍可增量维护（异或起点与终点），重复检测则沿 <code>rep</code> 链统计同键次数。</p>
+<h3>2.11 自定义：先画棋盘，再下棋</h3>
+<p>自定义模式把棋盘形状交给玩家。进入模式后先在一张 <code>rows × cols</code> 的格纸（默认 11×11，行/列各 9–15）上点选可落子点，也可拖动连续增删，或用菱形、方形、全选、清空四个预设快速成形；至少存在一条长度为 <code>win</code>（4–5）的完整连线时才能开始对局。对局中只能落在画出的格点上，未画的格点相当于空洞。</p>
+<p>实现上维护一个 <code>active</code> 掩码，并把普通棋盘的全部长度 <code>win</code> 窗口过滤为“每个格子都 active”的子集：空洞因此会自然截断连线，不会出现“跨洞五连”。候选点、命中测试、绘制与胜负判定都复用同一掩码；棋盘填满（<code>moves + 1 === activeCount</code>）且无人成五时判和。开局 AI 选择离几何中心最近的 active 点，之后只在已有棋子附近搜索。</p>
+<h2>3 系统设计</h2>
+<h3>3.1 分层架构</h3>
+<pre><code>ui/         app.js（状态机、人机调度、悔棋、日志）
+            board-view.js（Canvas 绘制、命中测试、动画）
+            scenes.js（可复现演示局面）
+      │ 调用统一接口
+variants/   classic.js gravity.js spin.js
+            stack.js grow.js fog.js dynamic.js
+            sphere.js hex.js octagon.js
+            triple.js movable.js custom.js（十三套规则插件）
+      │ 继承
+core/       game.js（公共接口、评估、窗口）
+            windows.js（窗口预计算、胜负检测、独立参考实现）
+            neighbors.js（切比雪夫邻域表）
+            zobrist.js（Zobrist 哈希）
+            search.js（negamax + α-β + 迭代加深 + 置换表）
+            search3.js（三人最大 n 搜索）
+            perft.js（博弈树计数）
+      │ 被验证
+tests/      规则、perft、搜索、新玩法、棋盘拓扑、三人/可移动/自定义共 80 个测试
+experiments/ benchmark.mjs（perft 与单次搜索基准）</code></pre>
+<p>上层只依赖 <code>Game</code> 抽象，不关心具体规则；新增变体只需在 <code>variants/</code> 下实现一组方法，搜索、perft、界面即可直接复用。十三种玩法共用同一个 <code>Searcher</code>、同一个 <code>perft</code> 与同一套 Canvas 渲染流程；只有三足鼎立因为三人非零和改用 <code>TripleSearcher</code>，其余接口保持一致。</p>
+<h3>3.2 统一接口与不可变状态</h3>
+<p>公共 <code>Game</code> 基类要求变体实现六个方法：<code>initial()</code>、<code>legalMoves(state)</code>、<code>apply(state, move)</code>、<code>aiMoves(state)</code>、<code>orderScore(state, move)</code>、<code>moveLabel(move)</code>；基类再提供 <code>key</code>、<code>isTerminal</code>、<code>isDraw</code>、<code>evaluate</code> 等通用实现。其中 <code>aiMoves</code> 默认等于 <code>legalMoves</code>，各变体可以覆盖它来限制候选点；三足鼎立额外实现 <code>evaluate3</code>、<code>key</code> 与合围阶段专用逻辑。</p>
+<p>状态是普通对象，<code>apply()</code> 返回全新状态而不修改入参：所有变体共有 <code>board / side / moves / winner / winLine / lastMove / h1 / h2</code>；重力模式另有 <code>heights</code>，旋转模式另有 <code>lastSpin</code>，堆叠模式另有 <code>heights / stacks</code>，迷雾模式另有 <code>lastB / lastW</code>，动态模式另有 <code>lastTransform</code>，三足鼎立另有 <code>shi / phase / enc / left / extra</code>，可移动模式另有 <code>frozen / stock / noPlace / rep / lastFrom</code>。自定义模式本身没有额外状态，形状保存在规则对象（<code>active</code> 掩码）里，同一形状下的所有对局共享。不可变状态带来两个直接好处：搜索与悔棋不需要深拷贝回溯；判断“同一局面”只需比较哈希。悔棋就是对局栈出栈——人机模式一次弹出两步（AI 与玩家），双人模式弹出一步，三人模式一次弹出三步（两名 AI 与玩家）。</p>
+<h3>3.3 规则插件的差异面</h3>
+<table><thead><tr><th>变体</th><th>改写了什么</th><th>搜索仍然复用的部分</th></tr></thead><tbody><tr><td>经典</td><td>候选点限制为已有棋子附近两格</td><td>全部</td></tr><tr><td>重力</td><td>着法从格点变为列号；<code>apply</code> 计算落点</td><td>全部</td></tr><tr><td>旋转</td><td>着法编码加入象限与方向；旋转后重算哈希</td><td>全部</td></tr><tr><td>堆叠</td><td>每格可重复落子；顶端棋盘判胜；哈希加入层数</td><td>全部</td></tr><tr><td>扩张</td><td><code>legalMoves</code> 限定在动态开放区</td><td>全部</td></tr><tr><td>迷雾</td><td>仅绘制层过滤敌子；AI 仍用完整棋盘</td><td>全部</td></tr><tr><td>动态</td><td>每 N 步对棋盘做置换；变形后判双方胜负</td><td>全部</td></tr><tr><td>球面</td><td>经度循环的窗口、两个极点格、极点接经线/对称经线/斜向连线；渲染用 3D 投影</td><td>搜索、哈希、胜负框架</td></tr><tr><td>六边</td><td>轴向坐标与三轴窗口；六向邻域</td><td>搜索、哈希、胜负框架</td></tr><tr><td>八边</td><td>切角有效格掩码；窗口只保留全有效线</td><td>搜索、哈希、胜负框架</td></tr><tr><td>三足鼎立</td><td>三方轮转；合围阶段只返回成五端点；<code>势</code> 让一个回合可落两子；<code>evaluate3</code> 与最大 n 搜索</td><td>perft、Canvas、悔棋与界面框架</td></tr><tr><td>可移动</td><td>合法着法包含落子与走子；库存、冻结、无落子计数与重复链</td><td>搜索、哈希、胜负与候选框架</td></tr><tr><td>自定义</td><td><code>active</code> 掩码过滤合法点；窗口只保留全 active 线</td><td>搜索、哈希、胜负与界面框架</td></tr></tbody></table>
+<h3>3.4 关键数据结构</h3>
+<table><thead><tr><th>结构</th><th>用途</th><th>选择理由</th></tr></thead><tbody><tr><td>一维 <code>Int8Array</code> 棋盘</td><td>索引 <code>r * cols + c</code></td><td>连续内存、复制快，数值 0/1/2 与行棋方编码一致</td></tr><tr><td>预计算窗口表</td><td>枚举所有长度 <code>win</code> 的线（经典 15×15 共 572 个，重力 60 个，旋转 32 个；球面用循环经度窗口，六边用三轴窗口，八边过滤切角窗口）</td><td>评估与胜负判断都退化为对窗口计数，避免重复扫描</td></tr><tr><td>邻域表 <code>near2</code></td><td>候选着法、堆叠候选点、迷雾视野</td><td>只考虑邻近点（矩形为切比雪夫距离 2、六边为六边形距离 2），压缩分支并复用可见性判定</td></tr><tr><td>Zobrist 表</td><td>局面哈希</td><td>增量维护，置换表与重复局面判断的基础</td></tr><tr><td>堆叠层数组 <code>stacks / heights</code></td><td>记录每格逐层颜色与高度</td><td>绘制、覆盖判定与堆叠哈希需要完整层信息</td></tr><tr><td>变形映射表</td><td>旋转/平移/区域交换的置换</td><td>构造时预计算，<code>apply</code> 时线性扫描一次即可搬移全部棋子</td></tr><tr><td>球面投影参数</td><td>偏航角、俯仰角与正交投影</td><td>只影响绘制与命中测试，规则层仍是二维圆柱网格</td></tr><tr><td>置换表 <code>Map</code></td><td>缓存搜索结果</td><td>键为 53 位哈希，值为深度、分值、边界类型与最佳着法</td></tr><tr><td>对局栈</td><td>悔棋与日志</td><td>保存每一步的完整状态，天然支持回退；三人模式按三人一轮出栈</td></tr><tr><td>三分值向量</td><td>三人搜索的节点返回值</td><td>每个玩家一个分量，当前行棋方最大化自己的分量</td></tr><tr><td>重复局面链 <code>rep</code></td><td>可移动模式的三次重复判和</td><td>只存 53 位键与前驱指针，沿链计数即可，无需保存完整历史</td></tr><tr><td>有效格掩码 <code>active</code></td><td>自定义棋盘</td><td>合法点、候选、窗口与绘制共用一份掩码，天然截断空洞连线</td></tr></tbody></table>
+<h2>4 算法实现</h2>
+<h3>4.1 评估函数</h3>
+<p><code>evaluate()</code> 统计每条窗口中己方与对方的棋子数，按 <code>[0, 1, 24, 260, 12000, 100000]</code> 加权（0 到 5 子），对方权重再乘 1.3，并加入轻微的中心控制项。权重是指数式增长的：活三、冲四的威胁远大于零散棋子。第二轮中整体调陡了窗口权重、上调了对方威胁系数，配合加大的搜索预算提高 AI 强度。评估函数只用于搜索叶节点估值，正确性完全由规则与胜负判定保证——即使评估函数很粗糙，也不会把输棋判成赢棋。堆叠模式在顶端棋盘上评估，被埋住的棋子不参与。</p>
+<p>三足鼎立没有“对手”这一单一概念，<code>evaluate3()</code> 返回三分值向量：对每个窗口统计黑、白、红各自子数，若窗口被两种以上颜色占据则视为争夺中、不计分，否则把权重记给唯一占据者，再按六边形距离加少量中心权重。这样每个玩家都只关心自己的连线，同时天然降低对“别人威胁”的误判。</p>
+<h3>4.2 搜索</h3>
+<p>搜索采用负极大值（negamax）框架，配合 Alpha-Beta 剪枝、迭代加深与时间预算：</p>
+<ul><li>从深度 1 开始逐层加深，每层结束后保存“当前最佳根着法”；超时立即中止，保留上一层完整结果，保证任何时刻都能返回合法着法。</li><li>置换表区分 EXACT / LOWER / UPPER 三种边界，命中时按边界类型收紧 α 或 β；同时缓存最佳着法用于排序。</li><li>将杀分数按层数修正（越早取胜分数越高、越晚失败扣分越少），避免“能赢但拖到很深”的着法干扰选择。</li><li>着法排序使用 <code>orderScore</code>：中心权重、邻域棋子数、以及“己方一步成五 / 对方一步成五”的强提示，配合置换表着法优先，显著提高剪枝率。堆叠模式使用 <code>virtualWinAtCell</code> 在顶端棋盘上判断“盖上这一子是否成五”，覆盖对方顶子另有加分；可移动模式把“走子后是否成五”和“落子后是否成五”统一到目标格判断。</li><li>三档难度分别设置最大深度、时间预算与随机化幅度，参数见下表。第二轮调整后，普通档大致相当于旧的困难档，困难档再加深并放宽时间；<code>margin</code>（随机化幅度）只在入门档保留，普通与困难尽量走最优着法。</li></ul>
+<p>三人模式不能沿用 α-β：三名玩家的收益不再零和，剪枝假设不成立。<code>search3.js</code> 使用最大 n（max-n）搜索：每个节点返回 <code>[_, s1, s2, s3]</code> 三分值向量，当前行棋方选择使自己分量最大的着法；由于无法安全剪枝，改为在根节点保留前 22 个候选、深层保留前 12–14 个邻域候选，并配合迭代加深与时间预算。将杀分数按层修正，合围阶段的着法只有一到两个，树很快收敛；<code>势</code> 作为根节点的一个特殊着法参与排序。</p>
+<table><thead><tr><th>难度</th><th>经典</th><th>重力</th><th>旋转</th><th>堆叠</th><th>扩张</th><th>迷雾</th><th>动态</th><th>球面</th><th>六边</th><th>八边</th><th>三足鼎立</th><th>可移动</th><th>自定义</th><th>时间预算</th></tr></thead><tbody><tr><td>入门</td><td>2</td><td>3</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>200–350 ms</td></tr><tr><td>普通</td><td>5</td><td>8</td><td>3</td><td>4</td><td>5</td><td>5</td><td>4</td><td>4</td><td>4</td><td>5</td><td>3</td><td>4</td><td>5</td><td>900–1200 ms</td></tr><tr><td>困难</td><td>6</td><td>12</td><td>4</td><td>5</td><td>6</td><td>6</td><td>5</td><td>5</td><td>6</td><td>6</td><td>4</td><td>5</td><td>6</td><td>1800–4500 ms</td></tr></tbody></table>
+<h3>4.3 Zobrist 哈希</h3>
+<p>每个（格子，颜色）组合对应一对 32 位随机数，分别异或到两个半区，再组合成 53 位安全整数作为键，避免 JavaScript 双精度浮点在 2^53 以上的精度问题。经典、重力、扩张、迷雾支持增量维护：落子只需异或“该格该色”和“行棋方”两项。</p>
+<p>堆叠模式需要把层数与顶端颜色都编码进去，因此哈希表按（格子，层，颜色）三维建表；落子时先移除旧的顶端键，再加入新顶端键。被埋住的颜色不影响任何后续着法，所以不必入哈希——这是“只编码影响未来的一切”的一次具体应用。</p>
+<p>旋转与动态模式一次会移动多枚棋子，增量维护容易出错，因此变换后直接由棋盘重算哈希——正确性优先，代价可接受；测试中专门验证了“增量哈希与全量重算一致”。</p>
+<p>可移动模式的走子一步同时清空起点、占据终点，增量哈希就是异或“起点该色”和“终点该色”两个键，再切换行棋方；自定义模式沿用普通棋盘的增量方式，只是合法点被掩码限制。三足鼎立的状态还包含 <code>phase / left / extra / shi</code>，单靠 Zobrist 不能完整区分局面，因此它的 <code>key()</code> 改用一个 FNV-1a 风格的 32 位混合：逐格混入“颜色 + 位置”，再混入行棋方、合围阶段与势的持有情况。三人搜索本身不建置换表，这个键主要供界面判断重复局面与悔棋使用。</p>
+<h3>4.4 变体着法的表示</h3>
+<p>旋转模式一步棋包含三个维度：落子格、旋转象限、旋转方向。着法编码为：</p>
+<pre><code>move = (cell × 4 + quad) × 2 + dir      // dir = 1 顺时针，-1 逆时针</code></pre>
+<p>解码时依次取出 <code>cell</code>、<code>quad</code>、<code>dir</code>。四个象限的旋转映射在构造时预计算成置换表 <code>rotCW[quad]</code> 与 <code>rotCCW[quad]</code>，互为逆映射（有测试保证）。空盘时第一步只有“落子 + 旋转落子所在象限”两种方向可选，共 36 × 2 = 72 种着法；随着棋子增多，可旋转象限增加，分支进一步扩大。旋转间隔 <code>spinEvery</code> 可在 1–4 之间调：只有第 <code>spinEvery</code>、<code>2·spinEvery</code>… 手落子后才生成旋转选项，其余回合 <code>rotationOptions</code> 返回空数组，<code>apply</code> 只落子不旋转，着法编码本身不变。</p>
+<p>其余变体的着法仍是单个格点（扩张、迷雾、动态、球面、六边、八边、自定义）或列号（重力）。动态模式的三种变形各有一张长度为 <code>cellCount</code> 的置换表；<code>apply</code> 先把棋子搬到新格，再把 <code>lastMove</code> 过一遍同一张表。扩张模式的合法着法由 <code>inActive(cell, moves)</code> 过滤；迷雾模式的可见性由 <code>isVisible(state, side, cell)</code> 判定；六边在场景文件中用 <code>(q, r)</code> 书写、加载时经 <code>indexOf</code> 转成索引；球面的南北极点就是 <code>cellCount - 2</code> 与 <code>cellCount - 1</code> 两个普通索引，因此哈希、搜索与悔棋都不需要额外分支。这些方法都是纯函数，便于测试。</p>
+<p>可移动模式把“落子”和“走子”统一成一个整数：落在 <code>cell</code> 时就是 <code>cell</code>，把棋子从 <code>from</code> 走到 <code>to</code> 时编码为</p>
+<pre><code>move = cellCount + from × cellCount + to</code></pre>
+<p>解码后先判断 <code>move &lt; cellCount</code> 来区分动作类型，<code>moveLabel</code> 分别输出 <code>H8</code> 与 <code>H8→K8</code>。三足鼎立的“用势”不是棋盘格点，用哨兵值 <code>SHI_MOVE = -1</code> 表示；<code>legalMoves</code> 只在轮到持势者、且本回合尚未落子时加入它，<code>apply</code> 遇到它就把 <code>left</code> 置为 2，把奖励子标记为 <code>extra</code>。自定义模式的着法与普通棋盘一致，只是所有入口都先检查 <code>active</code> 掩码。合围着法同样是端点格点，合法性由 <code>enc.ends</code> 与 <code>enc.blocked</code> 决定。</p>
+<h3>4.5 复杂度与实测</h3>
+<p>perft 递归枚举整棵博弈树并计数，用来验证着法生成与规则实现的正确性，也直观展示各变体的分支规模：</p>
+<table><thead><tr><th>变体</th><th>深度</th><th>节点数</th></tr></thead><tbody><tr><td>经典 7×7</td><td>3</td><td>110,544</td></tr><tr><td>重力 7×7</td><td>5</td><td>16,807</td></tr><tr><td>旋转 6×6</td><td>2</td><td>8,928</td></tr><tr><td>堆叠 9×9</td><td>2</td><td>6,561</td></tr><tr><td>扩张 7×7</td><td>3</td><td>110,544</td></tr><tr><td>迷雾 15×15</td><td>2</td><td>50,400</td></tr><tr><td>动态 11×11</td><td>2</td><td>14,520</td></tr><tr><td>球面 7×14（含两极）</td><td>2</td><td>9,900</td></tr><tr><td>六边 N=4</td><td>2</td><td>3,660</td></tr><tr><td>八边 11×11（切角 2）</td><td>2</td><td>10,920</td></tr><tr><td>三足鼎立 N=5</td><td>2</td><td>540</td></tr><tr><td>可移动 15×15</td><td>1</td><td>224</td></tr><tr><td>自定义十字（57 点）</td><td>1</td><td>57</td></tr></tbody></table>
+<p>单次搜索基准（<code>node experiments/benchmark.mjs</code>，V8 单线程，机器不同会有差异；时间为上限而非目标）：</p>
+<table><thead><tr><th>场景</th><th>完成深度</th><th>节点数</th><th>耗时</th><th>选中着法</th></tr></thead><tbody><tr><td>经典 15×15 · 普通</td><td>4</td><td>10,347</td><td>68 ms</td><td>H7</td></tr><tr><td>经典 15×15 · 困难</td><td>5</td><td>133,405</td><td>571 ms</td><td>J9</td></tr><tr><td>重力 7×7 · 普通</td><td>7</td><td>8,734</td><td>16 ms</td><td>D</td></tr><tr><td>重力 7×7 · 困难</td><td>10</td><td>104,086</td><td>101 ms</td><td>D</td></tr><tr><td>旋转 6×6 · 普通</td><td>2</td><td>1,400</td><td>13 ms</td><td>A2↺Q4</td></tr><tr><td>旋转 6×6 · 困难</td><td>3</td><td>207,677</td><td>260 ms</td><td>B3↺Q1</td></tr><tr><td>堆叠 9×9 · 普通</td><td>3</td><td>5,071</td><td>22 ms</td><td>E5</td></tr><tr><td>堆叠 9×9 · 困难</td><td>4</td><td>15,594</td><td>66 ms</td><td>E5</td></tr><tr><td>扩张 · 普通</td><td>4</td><td>13,154</td><td>64 ms</td><td>G7</td></tr><tr><td>扩张 · 困难</td><td>5</td><td>78,140</td><td>338 ms</td><td>I7</td></tr><tr><td>迷雾 15×15 · 普通</td><td>4</td><td>11,809</td><td>69 ms</td><td>I9</td></tr><tr><td>迷雾 15×15 · 困难</td><td>5</td><td>106,499</td><td>480 ms</td><td>I9</td></tr><tr><td>动态 11×11 · 普通</td><td>3</td><td>4,787</td><td>23 ms</td><td>I6</td></tr><tr><td>动态 11×11 · 困难</td><td>4</td><td>27,836</td><td>106 ms</td><td>D1</td></tr><tr><td>球面 7×14 · 普通</td><td>3</td><td>9,655</td><td>52 ms</td><td>C5</td></tr><tr><td>球面 7×14 · 困难</td><td>4</td><td>63,404</td><td>442 ms</td><td>B4</td></tr><tr><td>六边 N=4 · 普通</td><td>3</td><td>2,581</td><td>12 ms</td><td>−1−1</td></tr><tr><td>六边 N=4 · 困难</td><td>5</td><td>82,218</td><td>222 ms</td><td>+1+1</td></tr><tr><td>八边 11×11 · 普通</td><td>4</td><td>29,698</td><td>93 ms</td><td>G4</td></tr><tr><td>八边 11×11 · 困难</td><td>5</td><td>136,374</td><td>349 ms</td><td>E7</td></tr><tr><td>三足鼎立 N=5 · 普通</td><td>3</td><td>4,312</td><td>71 ms</td><td>+4−1</td></tr><tr><td>三足鼎立 N=5 · 困难</td><td>4</td><td>60,698</td><td>751 ms</td><td>+3−2</td></tr><tr><td>可移动 15×15 · 普通</td><td>4</td><td>12,908</td><td>448 ms</td><td>H6</td></tr><tr><td>可移动 15×15 · 困难</td><td>4</td><td>114,688</td><td>2,402 ms</td><td>H6</td></tr><tr><td>自定义十字 · 普通</td><td>5</td><td>17,652</td><td>54 ms</td><td>J5</td></tr><tr><td>自定义十字 · 困难</td><td>6</td><td>37,445</td><td>110 ms</td><td>J5</td></tr></tbody></table>
+<p>旋转模式深度 3 的节点数超过 20 万，因为一步棋同时包含“落子 × 象限 × 方向”三个维度；堆叠模式虽然只有 9×9，但每格最多三种高度，分支比同尺寸经典盘更大；动态模式每 4 步才变形，开局 perft 与普通 11×11 相同，但变形后的胜负判定与置换使搜索更复杂。新增的三种拓扑中，六边 N=4 只有 61 个格点且没有矩形角落，开局分支最小；八边切掉 16 个角格后为 105 个格点；球面 7×14 含两极为 100 个格点，经度循环让同一条纬线上的窗口互相重叠。三足鼎立的空盘 perft 只有 6（第一手限在中心周围），但第二层迅速展开到 90 个点；可移动模式空盘有 224 个合法着法（15×15 去掉天元），随棋子增多还会叠加走子，候选点被限制在已有棋子附近后仍明显大于普通 15×15；自定义十字只有 57 个点，且窗口被空洞切断，搜索最轻。可移动模式困难档在 2.4 s 预算内完成深度 4 而未及深度 5，说明“落子 + 走子”的组合确实抬高了分支成本。这组数据说明：规则与拓扑设计直接改变搜索复杂度，而共享的搜索框架能够适应这种变化。</p>
+<h2>5 测试与验证</h2>
+<h3>5.1 测试分布</h3>
+<p><code>npm test</code> 共 <strong>80 个测试，全部通过</strong>（Node 18+，<code>node --test</code>），不依赖浏览器，也不需要安装依赖：</p>
+<table><thead><tr><th>测试文件</th><th>数量</th><th>覆盖内容</th></tr></thead><tbody><tr><td>rules.test.js</td><td>17</td><td>经典横/斜五连、非法落子抛错、满盘判和、增量哈希与重算一致、哈希与落子顺序无关；重力堆叠、竖直五连、满列非法；旋转顺逆映射互逆、落子成五跳过旋转、旋转成五、双方同时成五判和、旋转送对手获胜、空象限非法、合法着法棋子数 +1、旋转后哈希一致</td></tr><tr><td>perft.test.js</td><td>5</td><td>经典 7×7 深度 1/2/3 = 49 / 2,352 / 110,544；分支求和一致；重力深度 1–5 = 7 / 49 / 343 / 2,401 / 16,807；旋转空盘深度 1 = 72，深度 1/2 与独立实现一致；旋转非空局面深度 1/2 与独立实现一致</td></tr><tr><td>search.test.js</td><td>6</td><td>经典一步取胜、经典堵五、重力底部堵五、旋转优先落子成五、120 ms 时间预算下必返回合法着法、入门难度随机化仍合法</td></tr><tr><td>new-modes.test.js</td><td>16</td><td>堆叠：覆盖改变层数与顶色、顶色断线/复原、满格非法、增量哈希与层栈重算一致、AI 抓住顶端五连；扩张：8 子后 7→9、区域外非法、合法着法计数、扩张区内五连、哈希重算一致；迷雾：敌子按距离可见/隐藏、己子始终可见、哈希重算一致；动态：三种映射方向、四子循环顺序、第四子触发旋转且标记随映射移动、占位非法；四种新玩法空盘 perft</td></tr><tr><td>boards.test.js</td><td>14</td><td>球面：跨日期变更线五连、经线与绕经度斜线、极点为第五子成五、极点已占据时经线延伸成五、<strong>极点沿两条斜向参与五连（含南极与被最后落下的极点）</strong>、<strong>经度相差半圈的两条对称经线跨极点接成五连</strong>、非法落子与哈希一致、搜索跨接缝取胜；六边：格点数与六向五连、候选点不越界；八边：切角不可落子、五连与窗口全部有效；<strong>矩形棋盘：经典 9×15、重力 10×12、迷雾 9×13、堆叠 7×11、八边 9×13</strong>；<strong>旋转间隔 2 时只在偶数手旋转</strong>；十三种变体的参数均被构造函数正确采用</td></tr><tr><td>three.test.js</td><td>9</td><td>三足鼎立：首手必须落在中心周围 6 点、中心本身非法；活四触发合围且只开放两个端点和指定防守顺序；冲四不触发；防守方堵口时成五判反杀；<code>势</code> 的获得与消耗（先落奖励子再落常规子、奖励子不能直接连五、第二枚常规子可以成五、同一回合不能再次用势）、无势时非法；三人搜索抓住一步成五；半径 4/5/6 的格点数与窗口数</td></tr><tr><td>movable.test.js</td><td>7</td><td>可移动：开局 224 着且排除天元、库存与轮次；走子 2 格更新棋盘/起点/冻结/无落子计数与着法标签；冻结子无合法着法；不能跳过阻挡子；走子后成五获胜；连续 60 手无落子判和；三次重复局面判和；库存耗尽后只能走子</td></tr><tr><td>custom.test.js</td><td>6</td><td>自定义：只有画出的点合法；跨两行的五连；空洞截断竖线；没有任何五连窗口的形状不可开局；3×3 连 3 的满盘判和；哈希与轮次一致、AI 首手选最近中心点</td></tr></tbody></table>
+<h3>5.2 独立实现交叉验证</h3>
+<p><code>tests/naive.js</code> 用完全独立、未共享任何代码的方式重新实现了旋转规则与胜负判断，perft 将两套实现逐节点对比。这比“用自己的实现验证自己的实现”更有说服力：只要两边在某一步的着法集合或结果不一致，测试立即失败。</p>
+<h3>5.3 边界与异常情形</h3>
+<p>除了常规胜负，测试特意覆盖了容易被忽略的情形：满盘无五连判和；在已有棋子的格子上落子抛异常；重力模式对满列落子非法；旋转模式空象限旋转非法；旋转后双方同时成五判和；“送礼”局面判对手胜；落子直接成五时不允许再旋转；旋转间隔为 2 时奇数手只落子、偶数手才出现旋转选项；堆叠模式第三层封顶后该格从合法着法中消失；扩张模式在开放区外落子抛异常；动态模式在占位处落子抛异常，且第 4 子确实触发旋转并同步最后一步标记。新增拓扑另有边界用例：球面跨日期变更线的五连、绕经度斜线与极点成五，极点沿斜向（含南极、含最后落下的极点）成五，以及经度相差半圈的两条对称经线跨极点接成五连；六边在半径边缘不生成越界窗口；八边切角不可落子且所有窗口都在有效区域内；五种矩形棋盘（经典 9×15、重力 10×12、迷雾 9×13、堆叠 7×11、八边 9×13）的着法与胜负。</p>
+<p>三种新玩法各自带来一组“规则契约”：三足鼎立的首手必须贴中心、活四必然进入合围、合围阶段只能点开放端点、防守方堵口成五立即反杀、<code>势</code> 只能由持势者在回合开始使用且奖励子不能直接连五；可移动模式验证了天元禁手、走子路径不能跳子、刚移动的棋子下一己方回合被冻结、三次重复与 60 手无落子判和、库存耗尽后只能走子；自定义棋盘验证了空洞会截断连线、没有完整五连窗口的形状不能开局、满盘判和与首手中心选择。这些用例构成了规则文档与代码之间的“契约”。</p>
+<h3>5.4 复跑方式与输出</h3>
+<pre><code>npm test                          # 80 个测试
+node experiments/benchmark.mjs    # perft 与单次搜索基准
+python -m http.server 8000        # 启动页面</code></pre>
+<p>测试输出汇总为 <code>tests 80 / pass 80 / fail 0</code>；基准脚本会打印第 4.5 节两张表。截图通过 <code>?scene=</code> 参数加载脚本化局面（加载后禁用 AI），用无头 Chrome 生成，任何人可按 README 中的命令重新生成并核对。</p>
+<h2>6 界面与交互</h2>
+<p>界面为单页布局：左侧是模式、棋盘参数、对局设置、状态、规则与着手记录，右侧是 Canvas 棋盘。十三张模式卡片用不同图标与强调色区分，切换模式时整页的环境色随之变化（经典琥珀、重力蓝、旋转紫、堆叠橙、扩张米金、迷雾青灰、动态玫红、球面靛蓝、六边青绿、八边暖金、三足鼎立珊瑚红、可移动薄荷绿、自定义薰衣草紫），状态栏实时显示行棋方、提示与 AI 上一步的深度、节点数和耗时。模式卡片下方是独立的“棋盘参数”面板：每个参数一条滑杆，右侧实时显示当前取值，拖动时数值立即更新、松手后重建棋局并同步规则文本；琥珀色描边与标题让可调项一眼可见，切换模式时面板随之切换并记住各模式自己的参数。</p>
+<figure class="hero"><img src="shot-classic-mid.png" alt="经典 15×15 中盘" /><figcaption>经典 15×15 中盘</figcaption></figure>
+<p>Canvas 渲染的要点：</p>
+<ul><li>按 <code>devicePixelRatio</code> 缩放画布，并用 <code>ResizeObserver</code> 响应容器尺寸变化，避免高分屏模糊与拉伸；</li><li>经典/扩张/迷雾/动态使用“交叉点”坐标，重力/堆叠/旋转使用“格子”坐标，命中测试与绘制分别处理；经典/重力/堆叠/迷雾/八边的行与列独立计算，支持矩形棋盘，画布按较长边自适应缩放；</li><li>落子预览（半透明棋子）、重力下落动画、旋转动画与胜利连线/圆环高亮；</li><li>堆叠模式按层偏移绘制棋子，并在格边用琥珀色圆点标出被埋层数；悬停时预览下一层的落点；</li><li>扩张模式用暗色遮罩压暗尚未开放的环，并用琥珀色方框描出当前可落子区域；</li><li>迷雾模式在不可见格上叠加径向雾气，并用虚线圈出 5×5 视野；最后一步标记若落在视野外则隐藏；</li><li>动态模式在变形后整体重绘，最后一步金点跟随映射到新位置；</li><li>球面模式把经纬度正交投影到球体：绘制背面网格时降透明度，只绘制正面棋子并按深度缩放，拖动改变偏航/俯仰角，命中测试只接受正面格点；空极点画虚线圆环提示可落子；</li><li>六边模式用尖顶六边形路径绘制格心，按轴向坐标计算包围盒自适应缩放；八边模式跳过切角格并描出八边形外框；</li><li>三足鼎立沿用六边格心绘制，合围阶段用金色虚线圈出两个开放端点、并在状态栏标明当前防守方，三名玩家的「势」以彩色小圆点显示在侧栏，持势者的回合出现「用势 · 双落」按钮；</li><li>可移动模式点击己方棋子后显示琥珀色选中环与全部可落点（小圆点），走子后从起点到终点画一条淡金色箭头；被冻结的棋子在下一己方回合画得更暗，库存数量显示在状态栏；</li><li>自定义棋盘在编辑态把画布光标改为十字，已画格点显示为浅色插座与中心小点、未画格点显示为暗色空洞，悬停时在光标旁显示 <code>+</code>/<code>−</code>，拖动可连续增删；对局态只绘制画出的点，未画区域留空。</li></ul>
+<p>旋转模式采用两步交互：第 1 步点击空位放置半透明待定棋子，第 2 步点击高亮象限完成旋转；也可按 <code>1</code>–<code>4</code> 直接选择象限，右键点击象限为逆时针，<code>R</code> 切换默认方向，<code>Esc</code> 取消待定棋子。扩张模式的状态栏提示“再落 k 子向外扩张一圈”，动态模式提示“再落 k 子：顺时针旋转 90°”，让规则节奏可见。可移动模式下点另一枚己方棋子可改选，<code>Esc</code> 取消选择；自定义模式在对局中点“编辑棋盘”会回到绘制态，改完形状后重新开局。</p>
+<div class="grid2"><figure class=""><img src="shot-classic-win.png" alt="经典五连获胜，连线与圆环高亮" /><figcaption>经典五连获胜，连线与圆环高亮</figcaption></figure><figure class=""><img src="shot-gravity-mid.png" alt="重力模式：棋子按列堆叠" /><figcaption>重力模式：棋子按列堆叠</figcaption></figure></div>
+<div class="grid2"><figure class=""><img src="shot-spin-mid.png" alt="旋转模式中盘" /><figcaption>旋转模式中盘</figcaption></figure><figure class=""><img src="shot-spin-pending.png" alt="旋转模式：待定棋子与可旋转象限提示" /><figcaption>旋转模式：待定棋子与可旋转象限提示</figcaption></figure></div>
+<div class="grid2"><figure class=""><img src="shot-stack-mid.png" alt="堆叠模式：三层棋子、埋层标记与下一层预览" /><figcaption>堆叠模式：三层棋子、埋层标记与下一层预览</figcaption></figure><figure class=""><img src="shot-grow-mid.png" alt="扩张模式：11×11 开放区，外圈锁定" /><figcaption>扩张模式：11×11 开放区，外圈锁定</figcaption></figure></div>
+<div class="grid2"><figure class=""><img src="shot-fog-mid.png" alt="迷雾模式：敌方棋子只在视野内显示" /><figcaption>迷雾模式：敌方棋子只在视野内显示</figcaption></figure><figure class=""><img src="shot-dynamic-mid.png" alt="动态模式：对角区域交换后的棋盘" /><figcaption>动态模式：对角区域交换后的棋盘</figcaption></figure></div>
+<div class="grid2"><figure class=""><img src="shot-sphere-mid.png" alt="球面模式：经纬网格与北极极点落子" /><figcaption>球面模式：经纬网格与北极极点落子</figcaption></figure><figure class=""><img src="shot-hex-mid.png" alt="六边模式：半径 4，61 个格点" /><figcaption>六边模式：半径 4，61 个格点</figcaption></figure></div>
+<div class="grid2"><figure class=""><img src="shot-octagon-mid.png" alt="八边模式：切去四角后的可落子区域" /><figcaption>八边模式：切去四角后的可落子区域</figcaption></figure><figure class=""><img src="shot-classic-rect.png" alt="经典模式：9×15 矩形棋盘，行/列独立可调" /><figcaption>经典模式：9×15 矩形棋盘，行/列独立可调</figcaption></figure></div>
+<div class="grid2"><figure class=""><img src="shot-sphere-pole-diag.png" alt="球面模式：北极沿斜向参与五连并高亮" /><figcaption>球面模式：北极沿斜向参与五连并高亮</figcaption></figure><figure class=""><img src="shot-triad-mid.png" alt="三足鼎立：六边形三人中盘" /><figcaption>三足鼎立：六边形三人中盘</figcaption></figure></div>
+<div class="grid2"><figure class=""><img src="shot-triad-encircle.png" alt="三足鼎立：合围阶段的金色端点提示" /><figcaption>三足鼎立：合围阶段的金色端点提示</figcaption></figure><figure class=""><img src="shot-movable-mid.png" alt="可移动五子棋：选中棋子、可落点与走子箭头" /><figcaption>可移动五子棋：选中棋子、可落点与走子箭头</figcaption></figure></div>
+<div class="grid2"><figure class=""><img src="shot-custom-mid.png" alt="自定义棋盘：画出的形状与对局" /><figcaption>自定义棋盘：画出的形状与对局</figcaption></figure><figure class=""><img src="shot-custom-edit.png" alt="自定义棋盘：编辑态与预设形状" /><figcaption>自定义棋盘：编辑态与预设形状</figcaption></figure></div>
+<h2>7 工程交付与可复现性</h2>
+<p>项目无第三方运行时依赖，仅使用原生 JavaScript ES Modules 与 Canvas 2D；测试需要 Node.js 18+，静态服务器可用任意工具。目录结构如下：</p>
+<pre><code>index.html / styles.css
+src/core/       game.js  windows.js  neighbors.js  zobrist.js  search.js  search3.js  perft.js
+src/variants/   classic.js  gravity.js  spin.js  stack.js  grow.js  fog.js  dynamic.js  sphere.js  hex.js  octagon.js  triple.js  movable.js  custom.js
+src/ui/         app.js  board-view.js  scenes.js
+tests/          rules.test.js  perft.test.js  search.test.js  new-modes.test.js  boards.test.js  three.test.js  movable.test.js  custom.test.js  helpers.js  naive.js
+experiments/    benchmark.mjs
+docs/           截图、报告与构建脚本</code></pre>
+<p>可复现性清单：</p>
+<ul><li>所有随机数使用固定种子（Zobrist 表由尺寸推导的种子生成），同一局面的搜索结果稳定；</li><li>截图场景固定在 <code>src/ui/scenes.js</code>，用 <code>?scene=</code> 复现，共 19 个场景；</li><li>基准与 perft 由脚本输出，README 中每个数字都可重跑；</li><li>Git 仓库保留完整提交历史，PDF 中给出的链接可直接评阅；</li><li>仓库不包含任何密码、令牌或私密配置，运行不需要账号。</li></ul>
+<h2>8 创新、局限与改进</h2>
+<p>创新点：</p>
+<ol><li><strong>一套接口，十三种规则</strong>：搜索、perft、界面完全复用，新增变体只需实现六个方法，适合作为“规则与搜索解耦”的教学示例；三人模式只替换搜索器，规则与渲染仍然共用。</li><li><strong>十种原创机制覆盖不同建模难点</strong>：堆叠对应状态分层与哈希扩展，扩张对应动态合法区域，迷雾对应信息可见性，动态对应坐标变换与非等距置换，球面对应循环经度与极点汇合，六边对应轴向坐标，八边对应切角边界，三足鼎立对应三人制衡与强制应手，可移动对应走子与防循环，自定义对应可绘制掩码。它们不是换皮，而是分别改变了状态、着法集合、绘制过滤、棋盘映射与拓扑。</li><li><strong>合围把“必须防守”写进规则层</strong>：单活四会被另外两方按顺序封堵，被围者获得可储存的「势」，形成一个“威胁—强制应手—补偿”的闭环；冲四不触发、堵口成五反杀等边界都被显式定义并测试。</li><li><strong>变形的胜负判定被显式定义并测试</strong>：变形可能直接产生五连，本项目明确“仅一方成五获胜、双方同时成五判和、落子成五跳过变形”，并用测试固定。</li><li><strong>可复现实验链</strong>：脚本化局面、无头截图、基准脚本与独立参考实现相互印证，报告中的数字都能重跑。</li><li><strong>全部模式可调参且支持矩形</strong>：十三种模式的行列、连子数与特色参数都能即时切换；经典/重力/堆叠/迷雾/八边/可移动的行与列可独立设置，既能用默认盘面对局，也能用 9×15 这类矩形盘或小盘做课堂演示、人工核对 perft 与快速对局。</li><li><strong>难度整体上调</strong>：普通档的搜索预算大致相当于旧困难档，困难档进一步加深并放宽时间，配合更陡的窗口评估权重，AI 在直接战术之外能看得更深。</li></ol>
+<p>局限：</p>
+<ul><li>AI 在主线程同步搜索，困难档时间预算最高约 4.5 s（经典/迷雾/自定义），期间界面不响应；</li><li>棋盘参数仍是离散取值：旋转要求偶数阶方阵，动态要求奇数阶方阵，扩张按同心圈增长，球面经线取偶数以保持对称，因此只开放满足几何约束的档位；</li><li>矩形棋盘目前限于经典/重力/堆叠/迷雾/八边/可移动；Canvas 按正方形画布布局，极端长宽比会留出较多空白边距，但不影响着法正确性；</li><li>迷雾模式中 AI 拥有完整信息，这是为了让现成搜索直接可用而做的不对称设定；</li><li>三足鼎立没有 α-β，只能靠候选上限与时间预算控制规模；三名玩家的“联盟/针对”属于博弈策略，AI 只做各自分数最大化，不建模临时结盟；</li><li>可移动模式分支包含落子与走子，困难档在 2.4 s 内通常只能完成深度 4；防循环规则（冻结、三次重复、60 手无落子）是为可玩性设定的工程约束；</li><li>自定义棋盘需要玩家自己画出至少一条完整连线，极窄或碎片化的形状可能让对局变得单调；</li><li>经典模式为自由规则，不含连珠禁手；旋转规则与商业 Pentago 的细节可能不同；</li><li>球面在规则上是圆柱网格加两个极点，并非任意三角化的正球面多面体；极点与整圈纬线相连是为可玩性做的简化；</li><li>评估函数为手工权重，棋力有限，不是竞技级引擎；</li><li>无存档、复盘导出与网络对战。</li></ul>
+<p>改进方向：把搜索迁到 Web Worker 消除卡顿；为迷雾 AI 增加信念状态或采样搜索；为三足鼎立引入联盟建模或对手建模；为可移动模式加入开局库；增加“每步必须旋转”“旋转两次”“双层棋盘”等更多变体；加入复盘导出与联机对战。</p>
+<h2>9 作者独立工作说明</h2>
+<p>本作业由田象屹（北京大学物理学院，学号 2600011576）独立选题、设计与提交。作者本人完成的工作包括：</p>
+<ol><li><strong>选题与整体设计</strong>：提出“一套引擎、十三种棋盘”的主题，把五子棋与重力落子、Pentago 旋转、堆叠、动态变形、信息受限、球面/六边/八边拓扑、三人合围、走子与可绘制棋盘结合，并划分 <code>Game</code> 接口、规则插件、搜索、UI 四层结构。</li><li><strong>规则定义</strong>：定义十三种变体的玩法规则，包括旋转模式的四条边界规则、迷雾的不对称信息设定、动态变形的三种映射与判定顺序、堆叠的顶色胜负、扩张节奏、球面“极点作为枢纽参与经线、两条对称经线与斜向连线”的判定，以及三足鼎立的合围顺序、<code>势</code> 的获得与使用限制、可移动的冻结与防循环规则、自定义棋盘的掩码与空洞语义。</li><li><strong>参数与难度设计</strong>：确定各模式可调的行列、连子数、旋转/变形/扩张间隔、球面经纬数、六边半径、八边切角、三人盘半径、可移动库存与自定义连子数；确定入门/普通/困难三档的搜索深度、时间预算与随机化策略，并在第二轮中整体上调难度。</li><li><strong>验证与判断</strong>：设计测试要点与交叉验证思路（perft、独立朴素实现、手工构造边界局面），运行并核对测试与基准结果，判断实现是否符合规则意图。</li><li><strong>文档与提交</strong>：确定 README 与报告结构、截图场景，撰写玩法说明与设计取舍，完成最终检查与提交。</li></ol>
+<p>AI 编程助手承担代码初稿、重构、测试代码与文档草稿等辅助性工作，具体范围见第 10 节。所有提交内容都经过作者运行验证，规则取舍与最终判断以作者意见为准。</p>
+<h2>10 AI 使用声明</h2>
+<p>本项目在开发过程中使用了 AI 编程助手（Qoder / Claude 系列模型）辅助完成：规则引擎、搜索算法（含三人最大 n 搜索）、Canvas 渲染与界面代码的初稿与重构；测试用例、朴素参考实现、perft 与基准脚本的编写；README、报告与截图流程的起草。</p>
+<p>需求定义、玩法取舍（尤其是旋转模式的四条边界规则、迷雾的不对称设定、动态变形的判定顺序、极点参与对称经线与斜向连线的判定）、结果验证与文档修订由作者完成。所有 AI 生成的代码均经过运行测试与人工检查；测试结果、基准数据与截图均可在仓库中复现。除第 11 节列出的玩法机制外，未复制他人代码或素材。</p>
+<h2>11 参考资料</h2>
+<p>玩法机制（仅借鉴规则，未使用代码或素材）：</p>
+<ol><li>Pentago（MindTwister，2005）：6×6 棋盘、落子后旋转 3×3 象限的玩法来源。https://en.wikipedia.org/wiki/Pentago</li><li>Connect Four（Milton Bradley，1974）：选列落子、重力堆叠的玩法来源。https://en.wikipedia.org/wiki/Connect_Four</li><li>Gomoku / 五子棋：自由规则五连判定。https://en.wikipedia.org/wiki/Gomoku</li><li>Fog of war（战争迷雾）：信息受限玩法的通用概念来源。https://en.wikipedia.org/wiki/Fog_of_war</li><li>Red Blob Games：Hexagonal Grids，六边形轴向坐标与距离/邻域定义。https://www.redblobgames.com/grids/hexagons/</li><li>Orthographic projection：球面经纬度到二维平面的正交投影。https://en.wikipedia.org/wiki/Orthographic_projection</li><li>Luckhardt &amp; Irani（1986）：An Algorithmic Solution of N-Person Games（AAAI-86），三人最大 n 搜索的方法来源；合围、势、反杀等规则为本项目原创。</li></ol>
+<p>技术文档：</p>
+<ul><li>MDN Canvas API：https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API</li><li>MDN ResizeObserver：https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver</li><li>Node.js Test runner：https://nodejs.org/api/test.html</li><li>Zobrist hashing（Chess Programming Wiki）：https://www.chessprogramming.org/Zobrist_Hashing</li><li>Alpha-Beta 剪枝（Chess Programming Wiki）：https://www.chessprogramming.org/Alpha-Beta</li></ul>
+<h2>附录 A 评分点自查</h2>
+<table><thead><tr><th>评分维度</th><th>对应内容</th><th>状态</th></tr></thead><tbody><tr><td>核心功能与验证 30</td><td>十三模式可玩、AI 三档、80 测试通过、perft 与独立实现对拍、边界规则有测试</td><td>满足</td></tr><tr><td>课程知识与理解 30</td><td>数组/位运算、预计算查表、哈希表、递归回溯、剪枝、迭代加深、最大 n 搜索、复杂度实测</td><td>满足</td></tr><tr><td>代码质量 20</td><td>分层与统一接口、命名一致、注释解释“为什么”、无第三方依赖、无死代码残留</td><td>满足</td></tr><tr><td>文档与工程交付 10</td><td>README、运行与测试步骤、截图、Git 提交、引用与 AI 声明、无密钥</td><td>满足</td></tr><tr><td>创新与实用价值 10</td><td>十三规则共用引擎、十种原创机制、边界规则显式化、可复现实验链、全部模式可调参</td><td>满足</td></tr></tbody></table>
+</body>
+</html>
