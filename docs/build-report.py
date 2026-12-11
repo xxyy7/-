@@ -22,7 +22,7 @@ COVER = """\
   <div class="cover-top">北京大学 · 2026 年秋季学期</div>
   <div class="course">计算机基础（数据结构与算法）课程大作业</div>
   <h1>五子棋变体实验室</h1>
-  <p class="subtitle">一套引擎，十三种棋盘：经典 · 重力 · 旋转 · 堆叠 · 扩张 · 迷雾 · 动态 · 球面 · 六边 · 八边 · 三足鼎立 · 可移动 · 自定义</p>
+  <p class="subtitle">一套引擎，十四种棋盘：经典 · 重力 · 旋转 · 堆叠 · 扩张 · 迷雾 · 动态 · 球面 · 六边 · 八边 · 三足鼎立 · 可移动 · 自定义 · 五行连珠</p>
   <div class="cover-rule"></div>
   <table class="cover-info">
     <tr><th>姓　　名</th><td>田象屹</td></tr>
@@ -34,7 +34,7 @@ COVER = """\
     <tr><th>复核提交</th><td>main 分支（最新提交见仓库历史）</td></tr>
   </table>
   <div class="cover-note">本作业由作者独立选题、设计与验证；AI 编程助手辅助代码与文档，具体范围见正文第 9、10 节。</div>
-  <div class="cover-foot">2026 年 12 月 9 日</div>
+  <div class="cover-foot">2026 年 12 月 11 日</div>
 </section>
 """
 

@@ -110,6 +110,43 @@ export const SCENES = {
     moves: [113, 111, 98, 97, [113, 114], [111, 110], 99, 96],
     select: 99,
   },
+  // Wuxing scenes list [cell, element] pairs; the loader encodes them for the
+  // current phase (place / extra / break / free).
+  'wuxing-mid': {
+    mode: 'wuxing',
+    params: { variant: 'standard' },
+    attr: 0,
+    hoverCell: 96,
+    moves: [
+      [80, 0], [98, 4], [141, 1], [142, 2], [143, 0], [144, 1], [140, 2],
+      [129, 3], [128, 4], [99, 0], [139, 3], [113, 2], [125, 0], [128, 1],
+      [112, 1], [142, 0], [111, 0], [97, 4], [82, 1], [127, 2], [114, 3],
+    ],
+  },
+  // Black's last move completes three wood in a row, so black gets the
+  // three-star bonus placement before the turn passes.
+  'wuxing-star': {
+    mode: 'wuxing',
+    params: { variant: 'standard' },
+    attr: 1,
+    hoverCell: 111,
+    moves: [
+      [96, 2], [80, 4], [124, 4], [79, 0], [95, 2], [123, 3], [64, 1],
+      [122, 2], [94, 2],
+    ],
+  },
+  // Black has just completed an ordinary five on the J file; white must break
+  // it with metal (which overcomes wood) or lose.
+  'wuxing-break': {
+    mode: 'wuxing',
+    params: { variant: 'standard' },
+    attr: 3,
+    hoverCell: 129,
+    moves: [
+      [100, 4], [94, 3], [160, 2], [101, 0], [145, 0], [159, 3], [115, 1],
+      [99, 0], [130, 0],
+    ],
+  },
   'custom-mid': {
     mode: 'custom',
     params: { rows: 11, cols: 11, win: 5 },

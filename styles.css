@@ -1296,3 +1296,157 @@ button:focus-visible {
     gap: 5px;
   }
 }
+
+/* ------------------------------- wuxing -------------------------------- */
+
+body[data-mode="wuxing"] {
+  --ambient-a: rgba(112, 214, 160, 0.16);
+  --ambient-b: rgba(206, 120, 88, 0.08);
+}
+
+body[data-mode="wuxing"] .badge {
+  color: #c2ecd2;
+  border-color: rgba(112, 214, 160, 0.32);
+  background: linear-gradient(180deg, rgba(112, 214, 160, 0.12), rgba(112, 214, 160, 0.04));
+}
+
+body[data-mode="wuxing"] .badge::before {
+  background: #7fd8a6;
+  box-shadow: 0 0 8px #7fd8a6;
+}
+
+.param-choice {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(4, 7, 12, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.param-choice button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.param-choice button:hover {
+  color: var(--text);
+}
+
+.param-choice button.active {
+  background: linear-gradient(180deg, #364a44, #263a35);
+  color: #d9f5e5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.32);
+}
+
+.elements-panel {
+  border-color: rgba(112, 214, 160, 0.3);
+}
+
+.element-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.element-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 0 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  font-family: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.element-btn b {
+  font-size: 17px;
+  line-height: 1;
+  font-weight: 600;
+}
+
+.element-count {
+  font-family: var(--mono);
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.element-btn.wood {
+  color: #8fe0ab;
+  border-color: rgba(83, 192, 122, 0.34);
+  background: rgba(83, 192, 122, 0.07);
+}
+
+.element-btn.fire {
+  color: #ffa892;
+  border-color: rgba(240, 106, 82, 0.36);
+  background: rgba(240, 106, 82, 0.07);
+}
+
+.element-btn.earth {
+  color: #eacd88;
+  border-color: rgba(224, 178, 74, 0.36);
+  background: rgba(224, 178, 74, 0.07);
+}
+
+.element-btn.metal {
+  color: #e6ecf6;
+  border-color: rgba(215, 222, 232, 0.3);
+  background: rgba(215, 222, 232, 0.06);
+}
+
+.element-btn.water {
+  color: #9dc3ff;
+  border-color: rgba(91, 155, 240, 0.36);
+  background: rgba(91, 155, 240, 0.08);
+}
+
+.element-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.element-btn.active {
+  box-shadow:
+    inset 0 0 0 1px currentColor,
+    0 0 16px rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.element-btn.disabled,
+.element-btn:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+  filter: saturate(0.6);
+}
+
+.element-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+
+.element-hint {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}

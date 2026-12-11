@@ -75,8 +75,13 @@ export class Searcher {
         const move = ordered[i];
         const child = this.game.apply(state, move);
         // Fail-soft: only moves that beat alpha get exact scores, which is all
-        // the root needs to pick a best move.
-        const score = -this.negamax(child, depth - 1, -Infinity, -alpha, 1);
+        // the root needs to pick a best move. Some variants (五行连珠's
+        // three-star bonus) let the same side move twice, so the score is not
+        // negated in that case.
+        const score =
+          child.side === state.side
+            ? this.negamax(child, depth - 1, alpha, Infinity, 1)
+            : -this.negamax(child, depth - 1, -Infinity, -alpha, 1);
         if (this.timeUp) {
           aborted = true;
           break;
@@ -186,7 +191,12 @@ export class Searcher {
     for (let i = 0; i < order.length; i++) {
       const move = order[i].move;
       const child = g.apply(state, move);
-      const score = -this.negamax(child, depth - 1, -beta, -alpha, ply + 1);
+      // Same-side bonus moves (e.g. a three-star extra placement) are another
+      // maximizing ply for the current player, not a negated opponent ply.
+      const score =
+        child.side === state.side
+          ? this.negamax(child, depth - 1, alpha, beta, ply + 1)
+          : -this.negamax(child, depth - 1, -beta, -alpha, ply + 1);
       if (this.timeUp) return 0;
 
       if (score > bestScore) {
