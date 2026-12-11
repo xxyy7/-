@@ -20,7 +20,7 @@ OUT = HERE / "report.html"
 COVER = """\
 <section class="cover">
   <div class="cover-top">北京大学 · 2026 年秋季学期</div>
-  <div class="course">计算机基础（数据结构与算法）课程大作业</div>
+  <div class="course">计算概论B 课程大作业</div>
   <h1>五子棋变体实验室</h1>
   <p class="subtitle">一套引擎，十四种棋盘：经典 · 重力 · 旋转 · 堆叠 · 扩张 · 迷雾 · 动态 · 球面 · 六边 · 八边 · 三足鼎立 · 可移动 · 自定义 · 五行连珠</p>
   <div class="cover-rule"></div>
