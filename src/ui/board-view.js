@@ -6,6 +6,11 @@ const MONO = '"JetBrains Mono", "SFMono-Regular", Consolas, monospace';
 const ACCENT = '#f4b860';
 const ACCENT_SOFT = 'rgba(244, 184, 96, 0.85)';
 
+// Wuxing elements: wood, fire, earth, metal, water.
+const ELEMENTS = ['木', '火', '土', '金', '水'];
+const ELEMENT_COLORS = ['#53c07a', '#f06a52', '#e0b24a', '#d7dee8', '#5b9bf0'];
+const ELEMENT_INK = ['#1f7a45', '#b5372a', '#8a6410', '#4b5568', '#2456a8'];
+
 function roundRect(ctx, x, y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -90,6 +95,7 @@ export class BoardView {
       t === 'fog' ||
       t === 'dynamic' ||
       t === 'movable' ||
+      t === 'wuxing' ||
       t === 'custom'
     );
   }
@@ -268,6 +274,10 @@ export class BoardView {
     if (g.type === 'movable') this.drawMovableHints(state, view);
     this.drawHover(state, view);
     if (g.type === 'spin') this.drawSpinHints(state, view);
+    if (g.type === 'wuxing') {
+      if (state.phase === 2) this.drawFiveThreat(state);
+      this.drawWuxingPhase(state);
+    }
     if (this.isIntersection()) this.drawCoords();
   }
 
@@ -603,6 +613,30 @@ export class BoardView {
     ctx.restore();
   }
 
+  /** Element signet: a glowing rim plus the character on top of a stone. */
+  drawElement(x, y, r, attr, player, alpha = 1) {
+    if (attr < 0 || attr > 4) return;
+    const ctx = this.ctx;
+    const color = ELEMENT_COLORS[attr];
+    const ring = player === 2 && attr === 3 ? '#6b7689' : color;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = ring;
+    ctx.lineWidth = Math.max(1.2, r * 0.13);
+    ctx.shadowColor = ring;
+    ctx.shadowBlur = r * 0.4;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.76, 0, TAU);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = player === 2 ? ELEMENT_INK[attr] : color;
+    ctx.font = `700 ${Math.round(r * 0.98)}px ${SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ELEMENTS[attr], x, y + r * 0.04);
+    ctx.restore();
+  }
+
   /** Centre and radius of the top stone of a stack. */
   stackTop(cell, h) {
     const base = this.centerOf(cell);
@@ -653,6 +687,7 @@ export class BoardView {
     }
     const board = state.board;
     const fog = g.type === 'fog' && state.winner === 0;
+    const wuxing = g.type === 'wuxing';
     const side = view.humanSide ?? state.side;
     for (let i = 0; i < board.length; i++) {
       const v = board[i];
@@ -660,6 +695,9 @@ export class BoardView {
       if (fog && !g.isVisible(state, side, i)) continue;
       const { x, y } = this.stonePosition(i, view);
       this.drawStone(x, y, this.radius, v);
+      if (wuxing && state.attr && state.attr[i] >= 0) {
+        this.drawElement(x, y, this.radius, state.attr[i], v);
+      }
     }
   }
 
@@ -916,6 +954,81 @@ export class BoardView {
   }
 
   /**
+   * A plain five is not a win yet: mark the line in red and name the breaker
+   * until the break turn resolves.
+   */
+  drawFiveThreat(state) {
+    const five = state.fiveLine;
+    if (!five || five.length < 2) return;
+    const ctx = this.ctx;
+    const a = this.centerOf(five[0]);
+    const b = this.centerOf(five[five.length - 1]);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 108, 92, 0.5)';
+    ctx.lineWidth = this.radius * 1.05;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(255, 88, 68, 0.8)';
+    ctx.shadowBlur = this.radius * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 128, 108, 0.95)';
+    ctx.lineWidth = Math.max(1.6, this.radius * 0.14);
+    ctx.setLineDash([4, 3]);
+    for (const cell of five) {
+      const { x, y } = this.centerOf(cell);
+      ctx.beginPath();
+      ctx.arc(x, y, this.radius * 1.02, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** Banner for the break turn (red) and the three-star bonus (amber). */
+  drawWuxingPhase(state) {
+    let label = null;
+    let color = ACCENT;
+    let glow = 'rgba(255, 186, 70, 0.9)';
+    if (state.phase === 2) {
+      label = `破线 · ${this.game.sideName(state.side)}须移除五连子或反杀`;
+      color = 'rgba(255, 150, 128, 0.95)';
+      glow = 'rgba(255, 100, 80, 0.9)';
+    } else if (state.phase === 1) {
+      label = `三连星 · ${this.game.sideName(state.side)}额外落子`;
+    }
+    if (!label) return;
+    const ctx = this.ctx;
+    const fs = Math.max(10, this.size * 0.024);
+    ctx.save();
+    ctx.font = `600 ${fs}px ${MONO}`;
+    const tw = ctx.measureText(label).width;
+    const padX = fs * 0.7;
+    const padY = fs * 0.45;
+    const bw = tw + padX * 2;
+    const bh = fs + padY * 2;
+    const bx = this.size / 2 - bw / 2;
+    const by = this.size * 0.045;
+    roundRect(ctx, bx, by, bw, bh, bh / 2);
+    ctx.fillStyle = 'rgba(8, 12, 21, 0.78)';
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = fs * 0.8;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, this.size / 2, by + bh / 2 + 0.5);
+    ctx.restore();
+  }
+
+  /**
    * Punch out the cells the player removed. Playable points keep the normal
    * wooden intersection look (a small pip, never a filled disc) so they can
    * never be mistaken for stones; only the holes get dark fills.
@@ -1019,6 +1132,25 @@ export class BoardView {
       if (cell == null || !g.active[cell] || state.board[cell] !== 0) return;
       const { x, y } = this.centerOf(cell);
       this.drawStone(x, y, this.radius, state.side, 0.38);
+      return;
+    }
+
+    if (g.type === 'wuxing') {
+      const cell = view.hoverCell;
+      if (cell == null || state.board[cell] !== 0) return;
+      const attr = view.selectedAttr;
+      if (attr == null || attr < 0) return;
+      const { x, y } = this.centerOf(cell);
+      this.drawStone(x, y, this.radius, state.side, 0.42);
+      this.drawElement(x, y, this.radius, attr, state.side, 0.55);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 184, 96, 0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(x, y, this.radius * 1.22, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
       return;
     }
 

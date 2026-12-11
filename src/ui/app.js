@@ -10,6 +10,7 @@ import { HexGame } from '../variants/hex.js';
 import { OctagonGame } from '../variants/octagon.js';
 import { TripleGame, SHI_MOVE } from '../variants/triple.js';
 import { MovableGame } from '../variants/movable.js';
+import { WuxingGame, ELEMENTS } from '../variants/wuxing.js';
 import { CustomGame } from '../variants/custom.js';
 import { Searcher } from '../core/search.js';
 import { TripleSearcher } from '../core/search3.js';
@@ -141,6 +142,15 @@ const MODES = {
     rules: '',
     hint: '点击空点落子，或点自己的棋子再点 1–2 格内的空点移动',
   },
+  wuxing: {
+    label: '五行连珠',
+    en: 'WUXING',
+    board: '15 × 15',
+    tag: '整合玩法',
+    blurb: '五行属性落子，相生相克与破线',
+    rules: '',
+    hint: '先在左侧选择五行属性，再点击棋盘落子',
+  },
   custom: {
     label: '自定义棋盘',
     en: 'CUSTOM',
@@ -228,6 +238,23 @@ const PARAM_SPECS = {
     { key: 'cols', label: '列数', options: range(9, 19, 2), fmt: (v) => `${v} 列` },
     { key: 'stockPct', label: '库存比例', options: [8, 10, 12, 14], fmt: (v) => `每方 ${v}%` },
   ],
+  wuxing: [
+    {
+      key: 'variant',
+      label: '子模式',
+      type: 'choice',
+      choices: [
+        { value: 'standard', label: '标准' },
+        { value: 'blitz', label: '快棋' },
+        { value: 'casual', label: '休闲' },
+        { value: 'competitive', label: '竞技' },
+      ],
+      fmt: (v) =>
+        ({ standard: '标准模式', blitz: '快棋模式', casual: '休闲模式', competitive: '竞技模式' }[
+          v
+        ] || '标准模式'),
+    },
+  ],
   custom: [
     { key: 'rows', label: '行数', options: range(9, 15, 2), fmt: (v) => `${v} 行` },
     { key: 'cols', label: '列数', options: range(9, 15, 2), fmt: (v) => `${v} 列` },
@@ -249,6 +276,7 @@ function defaultParams() {
     octagon: { rows: 11, cols: 11, cut: 2, win: 5 },
     triad: { radius: 5 },
     movable: { rows: 15, cols: 15, stockPct: 10 },
+    wuxing: { variant: 'standard' },
     custom: { rows: 11, cols: 11, win: 5 },
   };
 }
@@ -360,6 +388,29 @@ function rulesFor(mode, p) {
       '库存用完后只能移动。'
     );
   }
+  if (mode === 'wuxing') {
+    const variantText = {
+      standard:
+        '标准模式：破线时可为破线临时忽略「连续同属性」禁令，但仍须满足相邻限制。',
+      blitz: '快棋模式：形成同属性三连星直接获胜，不再奖励额外落子。',
+      casual: '休闲模式：取消「连续同属性」禁令，并取消每属性 7 枚的库存限制。',
+      competitive:
+        '竞技模式：保留连续同属性禁令，破线的一手也必须换用与上回合不同的属性。',
+    }[p.variant];
+    return (
+      '15×15 棋盘，黑白各 35 枚（木、火、土、金、水各 7 枚），黑先。每回合落一子并声明属性。' +
+      '前 3 手可自由落子；第 4 手起，新子必须与上下左右至少一枚异属性棋子相邻（异属性之间即构成相生或相克）。' +
+      '同一玩家不能连续两回合使用同一属性，某属性棋子用完后不可再用。' +
+      '相生：木→火→土→金→水→木；相克：金→木→土→水→火→金。' +
+      '保护：金被土护、木被水护、土被火护、水被金护、火被木护（指同方上下左右相邻）。' +
+      '一手落子后依次结算：相生五连立即获胜；普通五连进入对手的破线回合；' +
+      '相克移除上下左右相邻的无保护敌子（同时结算、不连锁）；同属性三连奖励一次额外落子（须换属性、不再触发三连星）。' +
+      '破线方须用相克移除至少一枚无保护的五连子，或自己形成相生五连反杀；做不到则五连方获胜。' +
+      '无法合法落子时，可自由落一枚仍持有的属性棋子（每方每局最多 2 次）；仍无子可落判负。' +
+      '棋盘下满判和。' +
+      variantText
+    );
+  }
   if (mode === 'custom') {
     return (
       `${p.rows}×${p.cols} 的格点平面上，先点击或拖动点出可落子的棋盘形状，再开始对局。` +
@@ -371,6 +422,12 @@ function rulesFor(mode, p) {
 }
 
 const LEVEL_LABEL = { easy: '入门', normal: '普通', hard: '困难' };
+const WUXING_VARIANTS = {
+  standard: '标准模式',
+  blitz: '快棋模式',
+  casual: '休闲模式',
+  competitive: '竞技模式',
+};
 
 function turnDotClass(side) {
   return side === BLACK ? 'black' : side === WHITE ? 'white' : 'red';
@@ -396,6 +453,7 @@ function searchConfig(mode, level) {
       octagon: { maxDepth: 2, timeMs: 250, margin: 4e5 },
       triad: { maxDepth: 2, timeMs: 350, margin: 0 },
       movable: { maxDepth: 2, timeMs: 300, margin: 4e5 },
+      wuxing: { maxDepth: 2, timeMs: 350, margin: 4e5 },
       custom: { maxDepth: 2, timeMs: 250, margin: 4e5 },
     },
     normal: {
@@ -411,6 +469,7 @@ function searchConfig(mode, level) {
       octagon: { maxDepth: 5, timeMs: 1100, margin: 0 },
       triad: { maxDepth: 3, timeMs: 1000, margin: 0 },
       movable: { maxDepth: 4, timeMs: 1000, margin: 0 },
+      wuxing: { maxDepth: 3, timeMs: 1200, margin: 0 },
       custom: { maxDepth: 5, timeMs: 1200, margin: 0 },
     },
     hard: {
@@ -426,6 +485,7 @@ function searchConfig(mode, level) {
       octagon: { maxDepth: 6, timeMs: 3500, margin: 0 },
       triad: { maxDepth: 4, timeMs: 1800, margin: 0 },
       movable: { maxDepth: 5, timeMs: 2400, margin: 0 },
+      wuxing: { maxDepth: 4, timeMs: 3000, margin: 0 },
       custom: { maxDepth: 6, timeMs: 4500, margin: 0 },
     },
   };
@@ -513,6 +573,9 @@ function createGame(mode, p, cells = null) {
     const stock = Math.max(8, Math.round((p.rows * p.cols * p.stockPct) / 100));
     return new MovableGame({ rows: p.rows, cols: p.cols, win: 5, stock });
   }
+  if (mode === 'wuxing') {
+    return new WuxingGame({ rows: 15, cols: 15, variant: p.variant, perAttr: 7 });
+  }
   if (mode === 'custom') {
     return new CustomGame({ rows: p.rows, cols: p.cols, win: p.win, cells: cells || [] });
   }
@@ -549,6 +612,9 @@ export class App {
     this.customDimsKey = '';
     this.customPaint = null;
 
+    // Wuxing: the element the next placement will declare (-1 = auto).
+    this.selectedAttr = -1;
+
     this.els = {
       modeList: document.getElementById('mode-list'),
       opponentSeg: document.getElementById('opponent-seg'),
@@ -576,6 +642,10 @@ export class App {
       editor: document.getElementById('board-editor'),
       editorCount: document.getElementById('editor-count'),
       editorStart: document.getElementById('editor-start'),
+      elementPanel: document.getElementById('element-panel'),
+      elementGrid: document.getElementById('element-grid'),
+      elementNote: document.getElementById('element-note'),
+      elementHint: document.getElementById('element-hint'),
     };
 
     this.bindEvents();
@@ -609,6 +679,15 @@ export class App {
       this.updateAll();
     });
 
+    this.els.params.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-param]');
+      if (!btn) return;
+      const key = btn.dataset.param;
+      this.params[this.mode][key] = btn.dataset.value;
+      this.renderParams();
+      this.newGame();
+    });
+
     this.els.params.addEventListener('input', (ev) => {
       const input = ev.target.closest('input[data-param]');
       if (!input) return;
@@ -629,6 +708,16 @@ export class App {
     this.els.spinDir.addEventListener('click', () => this.toggleSpinDir());
     this.els.useShi.addEventListener('click', () => this.useShi());
     this.els.editBoard.addEventListener('click', () => this.editCustom());
+
+    this.els.elementGrid.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-attr]');
+      if (!btn || this.mode !== 'wuxing') return;
+      const attr = Number(btn.dataset.attr);
+      if (!this.attrUsable(attr)) return;
+      this.selectedAttr = attr;
+      this.updateAll();
+      this.requestDraw();
+    });
 
     const editor = this.els.editor;
     document.getElementById('editor-diamond').addEventListener('click', () => {
@@ -686,6 +775,7 @@ export class App {
     }
     this.els.spinDir.classList.toggle('hidden', mode !== 'spin');
     this.selectedCell = null;
+    this.selectedAttr = -1;
     // Entering the custom board always opens the shape editor first.
     if (mode === 'custom') this.customEditing = true;
     this.renderParams();
@@ -742,6 +832,25 @@ export class App {
         continue;
       }
 
+      if (spec.type === 'choice') {
+        const seg = document.createElement('div');
+        seg.className = 'param-choice';
+        for (const choice of spec.choices) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.param = spec.key;
+          btn.dataset.value = String(choice.value);
+          btn.textContent = choice.label;
+          if (String(values[spec.key]) === String(choice.value)) {
+            btn.classList.add('active');
+          }
+          seg.append(btn);
+        }
+        wrap.append(head, seg);
+        frag.append(wrap);
+        continue;
+      }
+
       const options = spec.options;
       if (!options.includes(values[spec.key])) values[spec.key] = options[0];
       const step = Math.max(1, options[1] - options[0]);
@@ -794,7 +903,8 @@ export class App {
     for (const raw of scene.moves) {
       let move;
       if (Array.isArray(raw)) {
-        if (this.mode === 'hex') move = this.game.indexOf(raw[0], raw[1]);
+        if (this.mode === 'wuxing') move = this.game.encodeFor(state, raw[0], raw[1]);
+        else if (this.mode === 'hex') move = this.game.indexOf(raw[0], raw[1]);
         else if (this.mode === 'movable') move = this.game.encodeMove(raw[0], raw[1]);
         else if (this.mode === 'custom') move = raw[0];
         else move = this.game.encode(raw[0], raw[1], raw[2]);
@@ -814,6 +924,8 @@ export class App {
     this.stack.push(...entries);
     this.pendingCell = scene.pending ?? null;
     this.selectedCell = scene.select ?? null;
+    this.selectedAttr = scene.attr ?? -1;
+    if (this.mode === 'wuxing' && this.selectedAttr < 0) this.autoSelectAttr();
     this.hover =
       scene.hoverCell != null
         ? { kind: 'cell', cell: scene.hoverCell }
@@ -849,9 +961,11 @@ export class App {
     this.dragState = null;
     this.aiThinking = false;
     this.lastSearch = null;
+    this.selectedAttr = -1;
     this.els.aiStats.textContent = '';
     this.els.log.textContent = '';
     this.els.modeBadge.textContent = `${MODES[this.mode].en} · ${this.boardDims()}`;
+    if (this.mode === 'wuxing') this.autoSelectAttr();
   }
 
   /** Ensure the custom mask exists and matches the current lattice size. */
@@ -940,6 +1054,7 @@ export class App {
     if (this.mode === 'hex') return `N=${g.radiusN}`;
     if (this.mode === 'triad') return `半径 ${g.radiusN} · ${g.cellCount} 格`;
     if (this.mode === 'movable') return `${g.rows}×${g.cols} · 库存 ${g.stockEach}`;
+    if (this.mode === 'wuxing') return `${g.rows}×${g.cols} · 五行各 ${g.perAttr}`;
     if (this.mode === 'custom') return `${g.rows}×${g.cols} · ${g.activeCount} 点`;
     return `${g.rows}×${g.cols}`;
   }
@@ -1108,6 +1223,11 @@ export class App {
       return;
     }
 
+    if (g.type === 'wuxing') {
+      this.handleWuxingHit(hit);
+      return;
+    }
+
     if (g.type === 'custom') {
       if (hit.kind !== 'cell' || !g.active[hit.cell]) return;
       if (state.board[hit.cell] !== 0) return;
@@ -1224,7 +1344,75 @@ export class App {
     this.commitMove(SHI_MOVE, false);
   }
 
-  /** 用势 requires a token, a fresh turn, and no AI/animation in flight. */
+  /* ------------------------------- wuxing ------------------------------- */
+
+  /** Whether the given element may label a stone this turn (ignoring the cell). */
+  attrUsable(attr) {
+    const g = this.game;
+    const state = this.state;
+    if (!g || g.type !== 'wuxing' || state.winner) return false;
+    if (!g.hasStock(state, state.side, attr)) return false;
+    if (state.phase === 1) return attr !== state.lastAttrPlayed;
+    if (state.phase === 2) {
+      return !(g.variant === 'competitive' && state.lastAttr[state.side] === attr);
+    }
+    if (g.variant !== 'casual' && state.lastAttr[state.side] === attr) return false;
+    return true;
+  }
+
+  /** Keep a usable element selected after every move. */
+  autoSelectAttr() {
+    const g = this.game;
+    if (!g || g.type !== 'wuxing' || this.state.winner) return;
+    if (this.selectedAttr >= 0 && this.attrUsable(this.selectedAttr)) return;
+    this.selectedAttr = [0, 1, 2, 3, 4].find((a) => this.attrUsable(a)) ?? -1;
+  }
+
+  handleWuxingHit(hit) {
+    if (hit.kind !== 'cell') return;
+    const g = this.game;
+    const state = this.state;
+    const cell = hit.cell;
+    if (state.board[cell] !== 0) return;
+
+    const attr = this.selectedAttr;
+    if (attr == null || attr < 0) {
+      this.flashHint('先在左侧选择一个五行属性');
+      return;
+    }
+    if (!g.hasStock(state, state.side, attr)) {
+      this.flashHint(`${ELEMENTS[attr]}属性棋子已经用完`);
+      return;
+    }
+    if (state.phase === 1 && attr === state.lastAttrPlayed) {
+      this.flashHint('三连星的额外落子必须换一种属性');
+      return;
+    }
+    if (state.phase === 2 && g.variant === 'competitive' && state.lastAttr[state.side] === attr) {
+      this.flashHint('竞技模式：破线也必须换一种属性');
+      return;
+    }
+    if (state.phase === 0 && g.variant !== 'casual' && state.lastAttr[state.side] === attr) {
+      this.flashHint('同一玩家不能连续两回合使用同一属性');
+      return;
+    }
+
+    const move = g.encodeFor(state, cell, attr);
+    if (!g.isLegalMove(state, move)) {
+      if (state.phase === 2) {
+        this.flashHint('破线：只能下在五连旁，用相克属性移除无保护五连子，或成相生五连');
+      } else if (state.phase === 1) {
+        this.flashHint('三连星加落：任意空位，但须换一种属性');
+      } else if (state.turn >= 3) {
+        this.flashHint('第 4 手起，必须与上下左右邻子的属性不同');
+      } else {
+        this.flashHint('这里不能落子');
+      }
+      return;
+    }
+    this.commitMove(move, false);
+  }
+
   canUseShi() {
     const state = this.state;
     return (
@@ -1263,6 +1451,18 @@ export class App {
     if (this.game.type === 'triple') {
       if (move === SHI_MOVE) tag = '势';
       else if (state.phase === 1) tag = next.winner === mover ? '反杀' : '合围';
+    } else if (this.game.type === 'wuxing') {
+      const dec = this.game.decode(move);
+      if (dec) {
+        if (next.winner === mover && next.winLine && next.winLine.length) tag = '相生五连';
+        else if (dec.kind === 'extra') tag = '三连星';
+        else if (dec.kind === 'break') tag = '破线';
+        else if (dec.kind === 'free') tag = '自由';
+        else if (next.phase === 2) tag = '待破';
+        if (next.captured && next.captured.length) {
+          tag = `克${next.captured.length}${tag ? ' · ' + tag : ''}`;
+        }
+      }
     }
 
     this.stack.push({
@@ -1357,6 +1557,15 @@ export class App {
         return;
       }
     }
+    if (this.mode === 'wuxing' && /^[1-5]$/.test(ev.key)) {
+      const attr = Number(ev.key) - 1;
+      if (this.attrUsable(attr)) {
+        this.selectedAttr = attr;
+        this.updateAll();
+        this.requestDraw();
+      }
+      return;
+    }
     if (this.mode === 'spin' && this.pendingCell != null && /^[1-4]$/.test(ev.key)) {
       this.tryRotate(Number(ev.key) - 1, this.spinDir);
       return;
@@ -1392,6 +1601,7 @@ export class App {
       humanSide: this.humanColor,
       selection: this.selectedCell,
       selectedDests: this.mode === 'movable' ? this.movableDests() : null,
+      selectedAttr: this.mode === 'wuxing' ? this.selectedAttr : null,
       editing: this.mode === 'custom' && this.customEditing,
     });
   }
@@ -1403,6 +1613,7 @@ export class App {
     const p = this.params[this.mode];
     const g = this.game;
     const editing = this.mode === 'custom' && this.customEditing;
+    if (this.mode === 'wuxing') this.autoSelectAttr();
     this.els.rules.textContent = rulesFor(this.mode, p);
     let foot = `${mode.label} · ${g.rows}×${g.cols} · 黑先`;
     let rule = `黑先 · ${g.win} 连获胜`;
@@ -1429,6 +1640,12 @@ export class App {
     } else if (this.mode === 'movable') {
       foot = `${mode.label} · ${g.rows}×${g.cols} · 黑剩 ${state.stock[BLACK]} / 白剩 ${state.stock[WHITE]}`;
       rule = `黑先 · 每人 ${g.stockEach} 子 · 连五获胜`;
+    } else if (this.mode === 'wuxing') {
+      const variantName = WUXING_VARIANTS[g.variant] || '标准模式';
+      foot = `${mode.label} · ${g.rows}×${g.cols} · ${variantName} · 第 ${state.turn + 1} 回合`;
+      if (state.phase === 2) rule = '破线回合 · 移除无保护五连子或相生反杀';
+      else if (state.phase === 1) rule = '三连星 · 本回合额外落子一次';
+      else rule = '黑先 · 相生五连即胜 · 五行各 7 枚';
     } else if (this.mode === 'custom') {
       foot = `${mode.label} · ${g.rows}×${g.cols} · ${g.activeCount} 个可用点 · ${g.win} 连`;
       rule = editing
@@ -1449,6 +1666,9 @@ export class App {
       this.els.editorCount.textContent = `${g.activeCount} 点 · ${g.windows.length} 条五连线`;
       this.els.editorStart.disabled = !g.isPlayable;
     }
+    const isWuxing = this.mode === 'wuxing';
+    this.els.elementPanel.classList.toggle('hidden', !isWuxing);
+    if (isWuxing) this.renderElements();
     const isTriad = this.mode === 'triad';
     this.els.shiRow.classList.toggle('hidden', !isTriad);
     if (isTriad) {
@@ -1486,6 +1706,8 @@ export class App {
         this.els.keyHelp.textContent = '单活四必被合围 · 双威胁才能赢 · 势可一回合两子';
       } else if (this.mode === 'movable') {
         this.els.keyHelp.textContent = '点击己子选中，再点 1–2 格内的空点移动 · 不可跳子';
+      } else if (this.mode === 'wuxing') {
+        this.els.keyHelp.textContent = '先选属性再落子 · 第 4 手起须挨异属性子 · 相生五连即胜';
       } else if (this.mode === 'custom') {
         this.els.keyHelp.textContent = '点击 / 拖动格点绘制棋盘 · 洞不算连线';
       } else {
@@ -1510,6 +1732,10 @@ export class App {
       dot = turnDotClass(state.side);
     } else {
       turnText = `${this.game.sideName(state.side)}落子`;
+      if (this.mode === 'wuxing') {
+        if (state.phase === 1) turnText = `${this.game.sideName(state.side)}三连星加落`;
+        else if (state.phase === 2) turnText = `${this.game.sideName(state.side)}破线`;
+      }
       dot = turnDotClass(state.side);
     }
     this.els.turnText.textContent = turnText;
@@ -1540,6 +1766,20 @@ export class App {
         hint = '点击空点落子，或点自己的棋子再点落点移动；黑方首手不可下天元';
       } else {
         hint = '库存已经用完，只能移动自己的棋子';
+      }
+    } else if (this.mode === 'wuxing') {
+      if (state.phase === 2) {
+        hint = `破线！${g.sideName(state.side)} 用相克属性移除无保护五连子，或自己成相生五连反杀`;
+      } else if (state.phase === 1) {
+        hint = `三连星！${g.sideName(state.side)} 在任意空位加落一子（须换一种属性）`;
+      } else if (this.selectedAttr < 0) {
+        hint = '先在左侧选择一个仍有存量的五行属性';
+      } else if (state.turn < 3) {
+        hint = `已选 ${ELEMENTS[this.selectedAttr]} · 前 3 手可自由落子`;
+      } else if (g.variant === 'casual') {
+        hint = `已选 ${ELEMENTS[this.selectedAttr]} · 须挨着上下左右的异属性棋子`;
+      } else {
+        hint = `已选 ${ELEMENTS[this.selectedAttr]} · 须挨异属性子，且不能与上回合同属性`;
       }
     } else if (this.mode === 'custom') {
       hint = `只能在已点出的 ${g.activeCount} 个格点落子；跨过空缺的五连不算数`;
@@ -1574,6 +1814,51 @@ export class App {
     }
 
     this.renderLog();
+  }
+
+  /** Element picker: stock counts and usable/selected state for this turn. */
+  renderElements() {
+    const g = this.game;
+    const state = this.state;
+    if (!g || g.type !== 'wuxing') return;
+    const side = state.side;
+    const casual = g.variant === 'casual';
+    const over = state.winner !== 0;
+
+    for (const btn of this.els.elementGrid.querySelectorAll('button[data-attr]')) {
+      const attr = Number(btn.dataset.attr);
+      const left = g.stockOf(state, side, attr);
+      const count = btn.querySelector('.element-count');
+      if (count) count.textContent = casual ? '∞' : String(left);
+      const usable = !over && this.attrUsable(attr);
+      btn.disabled = !usable;
+      btn.classList.toggle('disabled', !usable);
+      btn.classList.toggle('active', !over && this.selectedAttr === attr);
+      btn.setAttribute('aria-pressed', String(this.selectedAttr === attr));
+    }
+
+    let note = `${WUXING_VARIANTS[g.variant] || '标准模式'} · 每属性 ${g.perAttr} 枚`;
+    if (casual) note = `${WUXING_VARIANTS.casual} · 不限属性枚数`;
+    if (state.phase === 1) note += ' · 三连星加落';
+    else if (state.phase === 2) note += ' · 破线回合';
+    this.els.elementNote.textContent = note;
+
+    let hint;
+    if (over) {
+      hint = '对局结束';
+    } else if (state.phase === 2) {
+      hint = `${g.sideName(side)}破线：相克移除五连子，或相生反杀`;
+    } else if (state.phase === 1) {
+      hint = `${g.sideName(side)}加落：任意空位，须换属性`;
+    } else if (this.selectedAttr >= 0) {
+      hint = `轮到${g.sideName(side)} · 已选 ${ELEMENTS[this.selectedAttr]}`;
+    } else {
+      hint = '没有可用的属性';
+    }
+    if (!over && state.phase === 0 && g.normalPlaceMoves(state).length === 0) {
+      hint = `${g.sideName(side)}无法常规落子：可自由落子（剩 ${state.fallback[side]} 次）`;
+    }
+    this.els.elementHint.textContent = hint;
   }
 
   renderLog() {

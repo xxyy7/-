@@ -6,7 +6,7 @@
     <title>五子棋变体实验室 · Gomoku Variant Lab</title>
     <meta
       name="description"
-      content="经典、重力、旋转、堆叠、扩张、迷雾、动态、球面、六边、八边、三足鼎立、可移动与自定义棋盘十三种五子棋规则共用一套搜索与验证框架的浏览器实验程序。"
+      content="经典、重力、旋转、堆叠、扩张、迷雾、动态、球面、六边、八边、三足鼎立、可移动、五行连珠与自定义棋盘十四种五子棋规则共用一套搜索与验证框架的浏览器实验程序。"
     />
     <link
       rel="icon"
@@ -21,7 +21,7 @@
           <div class="logo">五</div>
           <div class="brand-text">
             <h1>五子棋变体实验室</h1>
-            <p>Classic · Gravity · Spin · Stack · Grow · Fog · Morph · Sphere · Hex · Octagon · Triad · Movable · Custom</p>
+            <p>Classic · Gravity · Spin · Stack · Grow · Fog · Morph · Sphere · Hex · Octagon · Triad · Movable · Wuxing · Custom</p>
           </div>
         </div>
         <div class="topbar-meta">
@@ -212,6 +212,23 @@
                 <span class="mode-meta">9–19 长宽可调<br />移子 1–2 格</span>
                 <span class="mode-desc">落子或移动己子，连五获胜</span>
               </button>
+              <button class="mode" data-mode="wuxing" type="button" aria-pressed="false">
+                <span class="mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+                    <circle cx="12" cy="4.4" r="1.7" fill="currentColor" opacity=".7" />
+                    <circle cx="19.2" cy="9.7" r="1.7" fill="currentColor" opacity=".55" />
+                    <circle cx="16.4" cy="18.1" r="1.7" fill="currentColor" opacity=".4" />
+                    <circle cx="7.6" cy="18.1" r="1.7" fill="currentColor" opacity=".55" />
+                    <circle cx="4.8" cy="9.7" r="1.7" fill="currentColor" opacity=".7" />
+                    <path d="M12 6.1v3.7M18.2 10.4l-3.6 2.2M15.7 16.6l-2.1-3M8.3 16.6l2.1-3M5.8 10.4l3.6 2.2" stroke="currentColor" stroke-width="1" opacity=".35" />
+                  </svg>
+                </span>
+                <span class="mode-en">WUXING</span>
+                <span class="mode-name">五行连珠</span>
+                <span class="mode-meta">15×15 · 四种子模式<br />相生 / 相克</span>
+                <span class="mode-desc">五行属性落子，相生五连即胜</span>
+              </button>
               <button class="mode" data-mode="custom" type="button" aria-pressed="false">
                 <span class="mode-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
@@ -241,6 +258,29 @@
             <h2>棋盘参数</h2>
             <p class="param-note">拖动滑杆即可调整棋盘尺寸与规则，松手后立即开新局。</p>
             <div class="param-fields" id="param-fields"></div>
+          </section>
+
+          <section class="panel elements-panel hidden" id="element-panel">
+            <h2>五行属性</h2>
+            <div class="element-grid" id="element-grid">
+              <button class="element-btn wood" data-attr="0" type="button">
+                <b>木</b><span class="element-count">7</span>
+              </button>
+              <button class="element-btn fire" data-attr="1" type="button">
+                <b>火</b><span class="element-count">7</span>
+              </button>
+              <button class="element-btn earth" data-attr="2" type="button">
+                <b>土</b><span class="element-count">7</span>
+              </button>
+              <button class="element-btn metal" data-attr="3" type="button">
+                <b>金</b><span class="element-count">7</span>
+              </button>
+              <button class="element-btn water" data-attr="4" type="button">
+                <b>水</b><span class="element-count">7</span>
+              </button>
+            </div>
+            <p class="element-note" id="element-note">标准模式 · 每属性 7 枚</p>
+            <p class="element-hint" id="element-hint">先选属性，再点棋盘</p>
           </section>
 
           <section class="panel editor-panel hidden" id="board-editor">
