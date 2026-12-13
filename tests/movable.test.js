@@ -181,3 +181,12 @@ test('movable: an empty stock leaves only slides, and labels stay readable', () 
   assert.equal(g.moveLabel(g.encodeMove(C(g, 7, 7), C(g, 6, 6))), 'H8→G7');
   assert.equal(g.moveLabel(C(g, 7, 7)), 'H8');
 });
+
+test('movable: a long game with placements is not cut off at cellCount plies', () => {
+  const g = new MovableGame({ rows: 9, cols: 9, stock: 8 });
+  const s = makePosition(g, [[C(g, 4, 4), BLACK], [C(g, 0, 0), WHITE]], BLACK, {
+    moves: 80,
+    noPlace: 10,
+  });
+  assert.equal(g.apply(s, C(g, 4, 6)).winner, 0);
+});

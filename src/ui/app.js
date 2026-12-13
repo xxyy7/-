@@ -93,7 +93,7 @@ const MODES = {
     blurb: '每 2–10 步旋转/平移/翻面',
     rules:
       '方形棋盘，黑先。每落 N 子，棋盘按「顺时针旋转 90° → 环形平移 → 对角区域交换」循环变形一次。' +
-      '旋转与平移保持棋子相对位置，对角交换会重组连线；变形后若仅一方成五则该方获胜，双方同时成五判和。' +
+      '旋转保持棋子相对位置，平移（越界回绕）与对角交换会重组连线；变形后若仅一方成五则该方获胜，双方同时成五判和。' +
       '落子直接成五则不再变形；若变形只会替对手成五，本次变形取消。',
     hint: '棋盘按设定间隔变形，注意下一次的方向',
   },
@@ -336,7 +336,7 @@ function rulesFor(mode, p) {
       `${p.size}×${p.size} 棋盘，黑先。每落 ${p.transformEvery} 子，棋盘按` +
       '「顺时针旋转 90° → 环形平移 → 对角区域交换」循环变形一次。' +
       `变形后若仅一方成 ${p.win} 则该方获胜，双方同时成 ${p.win} 判和；落子直接成五则不再变形。` +
-      '旋转与平移保持每两颗棋子的相对位置，不会凭空造出连子；对角交换则会重组连线。' +
+      '旋转不改变棋子的相对位置；平移会让越界棋子从对侧回来，对角交换会重组连线，两者都可能造出新连线。' +
       '若某次变形只会替对手成五（自己不成五），本次变形取消，避免“触发变形反而输棋”。'
     );
   }
@@ -922,6 +922,7 @@ export class App {
       state = next;
     }
     this.stack.push(...entries);
+    this.sceneViewer = scene.viewer ?? 0;
     this.pendingCell = scene.pending ?? null;
     this.selectedCell = scene.select ?? null;
     this.selectedAttr = scene.attr ?? -1;
@@ -961,6 +962,7 @@ export class App {
     this.dragState = null;
     this.aiThinking = false;
     this.lastSearch = null;
+    this.sceneViewer = 0;
     this.selectedAttr = -1;
     this.els.aiStats.textContent = '';
     this.els.log.textContent = '';
@@ -1061,6 +1063,12 @@ export class App {
 
   get state() {
     return this.stack[this.stack.length - 1].state;
+  }
+
+  /** Whose eyes the board is drawn for; in a hot-seat game, the side to move. */
+  viewerSide() {
+    if (this.opponent === 'ai') return this.humanColor;
+    return this.sceneViewer || this.state.side;
   }
 
   isHumanTurn() {
@@ -1454,7 +1462,9 @@ export class App {
     } else if (this.game.type === 'wuxing') {
       const dec = this.game.decode(move);
       if (dec) {
-        if (next.winner === mover && next.winLine && next.winLine.length) tag = '相生五连';
+        if (next.winner === mover && next.winLine && next.winLine.length) {
+          tag = this.game.isWuxingWindow(next.attr, next.winLine) ? '相生五连' : '五连';
+        }
         else if (dec.kind === 'extra') tag = '三连星';
         else if (dec.kind === 'break') tag = '破线';
         else if (dec.kind === 'free') tag = '自由';
@@ -1465,6 +1475,7 @@ export class App {
       }
     }
 
+    this.sceneViewer = 0;
     this.stack.push({
       state: next,
       move,
@@ -1525,7 +1536,9 @@ export class App {
     if (this.stack.length <= 1) return;
     this.gen++;
     this.stack.pop();
-    if (this.opponent === 'ai' && this.stack.length > 1 && this.state.side !== this.humanColor) {
+    // More than one AI ply may follow a human move (two AIs in triad, bonus
+    // placements in wuxing), so rewind until it is the human's turn again.
+    while (this.opponent === 'ai' && this.stack.length > 1 && this.state.side !== this.humanColor) {
       this.stack.pop();
     }
     this.pendingCell = null;
@@ -1598,7 +1611,7 @@ export class App {
       spinDir: this.spinDir,
       anim: this.anim,
       humanTurn: this.isHumanTurn(),
-      humanSide: this.humanColor,
+      humanSide: this.viewerSide(),
       selection: this.selectedCell,
       selectedDests: this.mode === 'movable' ? this.movableDests() : null,
       selectedAttr: this.mode === 'wuxing' ? this.selectedAttr : null,
@@ -1876,7 +1889,12 @@ export class App {
       dot.className = `log-dot ${turnDotClass(e.mover)}`;
       const mv = document.createElement('span');
       mv.className = 'log-move';
-      mv.textContent = e.label;
+      // In the fog, the log must not reveal what the board hides.
+      const hidden =
+        this.game.type === 'fog' &&
+        !this.state.winner &&
+        !this.game.isVisible(this.state, this.viewerSide(), e.move);
+      mv.textContent = hidden ? '？' : e.label;
       row.append(num, dot, mv);
       if (this.game.type === 'stack' && e.state && e.state.heights && e.move != null) {
         const h = e.state.heights[e.move];

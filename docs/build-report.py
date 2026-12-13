@@ -28,7 +28,7 @@ COVER = """\
     <tr><th>姓　　名</th><td>田象屹</td></tr>
     <tr><th>院　　系</th><td>物理学院</td></tr>
     <tr><th>学　　号</th><td>2600011576</td></tr>
-    <tr><th>任课教师</th><td>严洪飞</td></tr>
+    <tr><th>任课教师</th><td>闫宏飞</td></tr>
     <tr><th>项目名称</th><td>五子棋变体实验室（Gomoku Variant Lab）</td></tr>
     <tr><th>项目地址</th><td><a href="https://github.com/xxyy7/-">https://github.com/xxyy7/-</a></td></tr>
     <tr><th>复核提交</th><td>main 分支（最新提交见仓库历史）</td></tr>

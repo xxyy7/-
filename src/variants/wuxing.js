@@ -826,20 +826,24 @@ export class WuxingGame extends Game {
   }
 
   key(state) {
-    let k = hashKey(state.h1, state.h2);
-    for (let i = 0; i < 10; i++) k = (Math.imul(k, 31) + state.used[i]) | 0;
-    for (let s = 1; s <= 2; s++) k = (Math.imul(k, 7) + state.lastAttr[s] + 1) | 0;
-    for (let s = 1; s <= 2; s++) k = (Math.imul(k, 5) + state.fallback[s]) | 0;
-    k = (Math.imul(k, 3) + state.side) | 0;
-    k = (Math.imul(k, 3) + state.phase) | 0;
-    if (state.phase === 2) {
-      let f = 0;
-      for (const c of state.fiveLine) f = (Math.imul(f, 31) + c) | 0;
-      k = (Math.imul(k, 31) + f) | 0;
-    } else if (state.phase === 1) {
-      k = (Math.imul(k, 7) + state.lastAttrPlayed) | 0;
-    }
-    return k;
+    // Mix the extra fields into both 32-bit halves so the result keeps the
+    // full 53 bits; folding into one int32 made unrelated positions collide.
+    let a = state.h1;
+    let b = state.h2;
+    const mix = (v) => {
+      a = Math.imul(a ^ v, 0x01000193);
+      a ^= a >>> 15;
+      b = Math.imul(b ^ v, 0x5bd1e995);
+      b ^= b >>> 13;
+    };
+    for (let i = 0; i < 10; i++) mix(state.used[i]);
+    for (let s = 1; s <= 2; s++) mix(state.lastAttr[s] + 1);
+    for (let s = 1; s <= 2; s++) mix(state.fallback[s]);
+    mix(state.side);
+    mix(state.phase);
+    if (state.phase === 2) for (const c of state.fiveLine) mix(c);
+    else if (state.phase === 1) mix(state.lastAttrPlayed);
+    return hashKey(a >>> 0, b >>> 0);
   }
 
   candidateScore(state, move) {
