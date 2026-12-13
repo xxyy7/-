@@ -56,11 +56,19 @@ export class OctagonGame extends Game {
     const { rows, cols, win: k, valid } = this;
     const windows = [];
     const seen = new Set();
+    // All eight directions: a bent path read backwards starts in a different
+    // direction, and a chamfer is not always hit from both ends, so tracing
+    // only four would miss every bend at the top-left corner. Straight lines
+    // found twice are removed by `seen`.
     const dirs = [
       [0, 1],
       [1, 0],
       [1, 1],
       [1, -1],
+      [0, -1],
+      [-1, 0],
+      [-1, -1],
+      [-1, 1],
     ];
 
     for (let start = 0; start < this.cellCount; start++) {
@@ -173,7 +181,7 @@ export class OctagonGame extends Game {
     for (const w of list) {
       let ok = true;
       for (let i = 0; i < w.length; i++) {
-        if (board[w[i]] !== player) {
+        if (w[i] !== cell && board[w[i]] !== player) {
           ok = false;
           break;
         }

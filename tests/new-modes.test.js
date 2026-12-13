@@ -237,3 +237,11 @@ test('perft: opening branching for the new variants', () => {
   const dynamic = new DynamicGame();
   assert.equal(perft(dynamic, dynamic.initial(), 1), 121);
 });
+
+test('dynamic: the toroidal shift can join stones across the edge', () => {
+  const g = new DynamicGame();
+  const board = new Int8Array(g.cellCount);
+  for (const c of [0, 1, 2, 3, 10]) board[5 * 11 + c] = BLACK;
+  const moved = g.transform('shift', board);
+  assert.deepEqual([...moved.slice(66, 77)], [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]);
+});

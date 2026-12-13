@@ -74,14 +74,17 @@ export class Searcher {
       for (let i = 0; i < ordered.length; i++) {
         const move = ordered[i];
         const child = this.game.apply(state, move);
-        // Fail-soft: only moves that beat alpha get exact scores, which is all
-        // the root needs to pick a best move. Some variants (五行连珠's
+        // Fail-soft: a move that fails low only returns an upper bound. With a
+        // margin the window is widened by it, otherwise a losing move whose
+        // bound sits just under the best score would enter the random pool.
+        const floor = alpha - margin;
+        // Some variants (五行连珠's
         // three-star bonus) let the same side move twice, so the score is not
         // negated in that case.
         const score =
           child.side === state.side
-            ? this.negamax(child, depth - 1, alpha, Infinity, 1)
-            : -this.negamax(child, depth - 1, -Infinity, -alpha, 1);
+            ? this.negamax(child, depth - 1, floor, Infinity, 1)
+            : -this.negamax(child, depth - 1, -Infinity, -floor, 1);
         if (this.timeUp) {
           aborted = true;
           break;
@@ -118,7 +121,7 @@ export class Searcher {
       const scores = [...finalScores.values()];
       const best = Math.max(...scores);
       const pool = ordered.filter(
-        (m) => finalScores.has(m) && finalScores.get(m) >= best - margin
+        (m) => finalScores.has(m) && (m === pv[0] || finalScores.get(m) > best - margin)
       );
       if (pool.length > 0) {
         chosen = pool[Math.floor(Math.random() * pool.length)];
@@ -151,8 +154,9 @@ export class Searcher {
     const g = this.game;
     if (g.isTerminal(state)) {
       if (state.winner === DRAW) return 0;
-      // The side to move has no move left: the previous player completed five.
-      return -(MATE - ply);
+      // Usually the previous player just won, but a spin rotation may hand the
+      // five to the opponent, who is then the side to move.
+      return state.winner === state.side ? MATE - ply : -(MATE - ply);
     }
     if (depth <= 0) return g.evaluate(state, state.side);
 

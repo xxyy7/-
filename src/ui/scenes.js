@@ -59,6 +59,7 @@ export const SCENES = {
   },
   'fog-mid': {
     mode: 'fog',
+    viewer: 1,
     moves: [127, 40, 128, 41, 129, 42, 130, 55, 143, 70, 112],
   },
   'dynamic-mid': {

@@ -12,7 +12,7 @@ import { GrowGame } from '../src/variants/grow.js';
 import { FogGame } from '../src/variants/fog.js';
 import { DynamicGame } from '../src/variants/dynamic.js';
 import { BLACK } from '../src/core/game.js';
-import { hashBoard } from '../src/core/zobrist.js';
+import { hashBoard, mulberry32 } from '../src/core/zobrist.js';
 import { Searcher } from '../src/core/search.js';
 import { play } from './helpers.js';
 
@@ -313,4 +313,48 @@ test('parameters: every variant honours its public options', () => {
 
   const oct = new OctagonGame({ size: 13, cut: 3, win: 5 });
   assert.equal(oct.playable, 169 - 36);
+});
+
+test('octagon: the line set has the full symmetry of the square octagon', () => {
+  const n = 11;
+  const g = new OctagonGame({ size: n, cut: 2, win: 5 });
+  const id = (w) => {
+    const a = w.join(',');
+    const b = w.slice().reverse().join(',');
+    return a < b ? a : b;
+  };
+  const all = new Set(g.windows.map(id));
+  const maps = [
+    (r, c) => c * n + (n - 1 - r), // quarter turn
+    (r, c) => r * n + (n - 1 - c), // left-right mirror
+  ];
+  for (const map of maps) {
+    for (const w of g.windows) {
+      const image = w.map((cell) => map(Math.floor(cell / n), cell % n));
+      assert.ok(all.has(id(image)), `missing mirror image of ${w}`);
+    }
+  }
+});
+
+test('octagon: wouldWin recognises the empty cell that completes a line', () => {
+  const g = new OctagonGame({ size: 11, cut: 2, win: 5 });
+  for (const w of g.windows) {
+    const board = new Int8Array(g.cellCount);
+    for (const cell of w.slice(1)) board[cell] = BLACK;
+    assert.ok(g.wouldWin(board, w[0], BLACK));
+    assert.ok(!g.wouldWin(board, w[0], 3 - BLACK));
+  }
+});
+
+test('sphere: wouldWin agrees with lineAt, also when filling a gap near a pole', () => {
+  const g = new SphereGame();
+  const rng = mulberry32(2026);
+  for (let k = 0; k < 4000; k++) {
+    const board = new Int8Array(g.cellCount).map(() => (rng() % 100 < 45 ? BLACK : 0));
+    const cell = rng() % g.cellCount;
+    board[cell] = 0;
+    const predicted = g.wouldWin(board, cell, BLACK);
+    board[cell] = BLACK;
+    assert.equal(predicted, g.lineAt(board, cell, BLACK) !== null, `cell ${cell}`);
+  }
 });

@@ -259,7 +259,9 @@ export class SphereGame extends Game {
         // The new stone must be the next cell of the run, away from the pole.
         if (r !== ringRow + step * run) continue;
         const other = this.meridianRun(board, pole, c2, player);
-        if (2 + run + other >= this.win) return true;
+        // It may also fill a gap, joining stones further along the meridian.
+        const beyond = this.countDir(board, r, c, step, 0, player, this.win - 1);
+        if (2 + run + beyond + other >= this.win) return true;
       }
     }
     return false;

@@ -394,3 +394,12 @@ test('wuxing: the AI ranks an immediate generating five first', () => {
   assert.ok(moves.every((m) => g.isLegalMove(s, m)));
   assert.ok(g.orderScore(s, win) > 5e8);
 });
+
+test('wuxing: the table key uses more than 32 bits', () => {
+  const g = new WuxingGame();
+  const s = g.initial();
+  const keys = g.legalMoves(s).map((m) => g.key(g.apply(s, m)));
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.every((k) => Number.isSafeInteger(k) && k >= 0));
+  assert.ok(keys.some((k) => k > 2 ** 40));
+});

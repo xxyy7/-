@@ -275,7 +275,6 @@ export class MovableGame extends Game {
     let winner = 0;
     if (winLine) winner = side;
     else if (noPlace >= MAX_NO_PLACE) winner = DRAW;
-    else if (state.moves + 1 >= this.cellCount) winner = DRAW;
 
     const rep = { key: hashKey(h1, h2), prev: state.rep };
     if (!winner) {
