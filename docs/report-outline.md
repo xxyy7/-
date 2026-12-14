@@ -6,7 +6,7 @@
 
 - 姓名：田象屹
 - 院系：物理学院
-- 
+- 院系：物理学院
 - 项目名称：五子棋变体实验室（Gomoku Variant Lab）
 - GitHub 仓库：[https://github.com/xxyy7/-](https://github.com/xxyy7/-)
 - 可复核提交：main 分支最新提交

@@ -33,7 +33,7 @@ COVER = """\
     <tr><th>复核提交</th><td>main 分支（最新提交见仓库历史）</td></tr>
   </table>
   <div class="cover-note">本作业由作者独立选题、设计与验证；AI 编程助手辅助代码与文档，具体范围见正文第 9、10 节。</div>
-  <div class="cover-foot">2026 年 12 月 11 日</div>
+  <div class="cover-foot">2026 年 12 月 14 日</div>
 </section>
 """
 
